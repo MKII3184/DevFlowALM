@@ -9,7 +9,7 @@
 
 Hệ thống giải quyết trọn vẹn luồng nghiệp vụ phần mềm thực tế từ lúc khởi tạo dự án chuẩn DevOps, quản lý Product Backlog, kiểm soát tải giờ công của từng Developer khi lập Sprint (**Capacity Guard 100%**), điều phối Kanban kèm nhật ký truy vết (**Audit Trail**), ghi nhận Worklog khấu trừ ngân sách thực tế, cho đến đóng gói phiên bản (**Semantic Versioning**), kiểm duyệt cổng chất lượng (**Quality Gate Staging → Production**) và hoàn tác khẩn cấp (**Emergency Rollback**).
 
-> **Dành cho người mới / người không chuyên code:** Xem ngay **[00 — Cẩm nang Toàn diện từ A–Z (Hiểu nghiệp vụ đời thường, Tự cài đặt & Hướng dẫn bấm từng nút)](docs/00_Huong_Dan_Toan_Dien_Cho_Nguoi_Moi.md)** — giải thích hoàn toàn bằng ngôn ngữ đời thường kèm hình ảnh thật của cả 6 màn hình!
+> **Cần đọc hiểu toàn bộ mã nguồn (kể cả khi chưa rành code C#)?** Xem ngay **[00 — Cẩm nang Giải phẫu & Đọc hiểu Toàn bộ Code DevFlow ALM từ A–Z](docs/00_Huong_Dan_Doc_Hieu_Toan_Bo_Code.md)** — giải thích từng ký hiệu C#, bản đồ 45+ file `.cs`, từng dòng LINQ / DI / 5 Transaction ACID, thuộc tính & sự kiện WinForms, và theo dấu 1 cú click xuyên suốt 4 tầng!
 
 ---
 
@@ -200,8 +200,8 @@ DevFlowALM/
 ├── DevFlowALM.BUS/                # Tầng 3: 3 Business Services (TV1/TV2/TV3), Validation & ACID Transactions
 ├── DevFlowALM.GUI/                # Tầng 4: WinForms Composition Root (DI), MainForm & 4 UserControls
 ├── DevFlowALM.Verifier/           # Bộ kiểm thử tích hợp tự động 9/9 test cases trên MySQL thật
-└── docs/                          # Cẩm nang người mới (00) + 6 tài liệu đặc tả BA -> Tech & ảnh giao diện
-    ├── 00_Huong_Dan_Toan_Dien_Cho_Nguoi_Moi.md
+└── docs/                          # Cẩm nang đọc hiểu code (00) + 6 tài liệu đặc tả BA -> Tech & ảnh giao diện
+    ├── 00_Huong_Dan_Doc_Hieu_Toan_Bo_Code.md
     ├── 01_BRD_Business_Requirements.md
     ├── 02_SRS_UseCase_And_Team_Allocation.md
     ├── 03_UI_UX_Controls_And_Events_Spec.md
@@ -211,8 +211,8 @@ DevFlowALM/
     └── screenshots/
 ```
 
-### Đọc nhanh Bộ Tài liệu Hướng dẫn & Đặc tả
-0. **[00 — Cẩm nang Toàn diện từ A–Z cho Người Không Biết Code](docs/00_Huong_Dan_Toan_Dien_Cho_Nguoi_Moi.md):** Giải thích nghiệp vụ bằng ví dụ đời thường, từ điển thuật ngữ, tự cài đặt bằng ZIP/Notepad, hướng dẫn bấm từng nút trên 6 màn hình, kịch bản demo 5 phút & FAQ.
+### Đọc nhanh Bộ Tài liệu Giải phẫu Code & Đặc tả
+0. **[00 — Cẩm nang Giải phẫu & Đọc hiểu Toàn bộ Code từ A–Z](docs/00_Huong_Dan_Doc_Hieu_Toan_Bo_Code.md):** Giải mã ký hiệu C# cơ bản, bản đồ toàn bộ file `.cs`, luồng khởi động `F5`, giải phẫu code từng tầng (`Entities`, `DAL`, `BUS`, `GUI`), 5 giao dịch ACID, thuộc tính/sự kiện WinForms và theo dấu 1 cú click chuột xuyên suốt 4 tầng.
 1. **[01 — Business Requirements Document (BRD)](docs/01_BRD_Business_Requirements.md):** Bài toán nghiệp vụ, phạm vi hệ thống và 12 quy tắc nghiệp vụ (`BR-01..BR-12`).
 2. **[02 — SRS, Use Cases & Phân công 3 Thành viên](docs/02_SRS_UseCase_And_Team_Allocation.md):** Đặc tả Use Case, luồng chính/luồng ngoại lệ và bảng chia công việc minh bạch.
 3. **[03 — Đặc tả Giao diện WinForms, Thuộc tính & Sự kiện](docs/03_UI_UX_Controls_And_Events_Spec.md):** Giải thích chi tiết từng Control WinForms, thuộc tính cốt lõi và luồng xử lý sự kiện.
