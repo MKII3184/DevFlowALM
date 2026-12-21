@@ -9,7 +9,7 @@ namespace DevFlowALM.Entities;
 /// Kết nối trực tiếp cả 3 phân hệ của nhóm:
 /// - TV1 tạo & lọc trong Product Backlog (SprintId == null)
 /// - TV2 gán vào Sprint & theo dõi tiến độ Kanban (SprintId != null, AssigneeId != null)
-/// - TV3 ghi nhận WorkLog (cộng ActualHours) & đóng gói ReleasePackage (ReleaseId != null)
+/// - TV3 ghi nhận WorkLog (cộng ActualHours, trừ Ngân sách) &amp; TV4 đóng gói ReleasePackage (ReleaseId != null)
 /// </summary>
 [Table("WorkItems")]
 public class WorkItem

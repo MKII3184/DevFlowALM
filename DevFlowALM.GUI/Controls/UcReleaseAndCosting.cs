@@ -9,8 +9,10 @@ namespace DevFlowALM.GUI.Controls;
 
 /// <summary>
 /// ============================================================================
-/// PHÂN HỆ THÀNH VIÊN 3 (TV3): RELEASE PACKAGING, DEPLOYMENT QUALITY GATE,
-/// EMERGENCY ROLLBACK &amp; WORKLOG TIMESHEET COSTING
+/// PHÂN HỆ THÀNH VIÊN 3 &amp; 4:
+///   - TV3 (Sub-tab 2): Worklog Timesheet &amp; Khấu trừ Ngân sách (Transaction #4 — 5 bảng)
+///   - TV4 (Sub-tab 1): Đóng gói Release Package (Transaction #5a), Triển khai Server Quality Gate
+///     &amp; Rollback Khẩn cấp (Transactions #5b/5c)
 /// ============================================================================
 /// Kiến trúc 3 tầng (Three-Layer) + Dependency Injection:
 ///   - Tiêm 2 Service tầng BUS qua Constructor Injection: IReleaseCostingService &amp; IProjectBacklogService.
@@ -81,7 +83,7 @@ public partial class UcReleaseAndCosting : UserControl
             _subTabs.SelectedIndex = index;
     }
 
-    /// <summary>Khởi tạo TabControl gồm 2 Sub-tab độc lập của Phân hệ Thành viên 3</summary>
+    /// <summary>Khởi tạo TabControl gồm 2 Sub-tab độc lập: Release &amp; Deploy (TV4) và Worklog &amp; Ngân sách (TV3)</summary>
     private void BuildLayout()
     {
         SuspendLayout();

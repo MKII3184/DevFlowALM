@@ -16,10 +16,10 @@
   - `Label lblProdBadge`: Nhãn badge nổi bật hiển thị phiên bản đang chạy Live trên `PRODUCTION` (ví dụ `PROD: v1.0.0`).
   - `Button btnGlobalRefresh`: Tải lại đồng bộ toàn bộ dữ liệu bất đồng bộ.
 - **Main Content Area (`TabControl tabMain`, `Dock = Fill`):**
-  - **Tab 1:** `Dashboard Tổng quan` → chứa `UcDashboardOverview` *(TV3)*
-  - **Tab 2:** `Dự án, Nhân sự & Backlog` → chứa `UcProjectAndBacklog` *(TV1)*
-  - **Tab 3:** `Lập Sprint, Capacity & Kanban` → chứa `UcSprintAndKanban` *(TV2)*
-  - **Tab 4:** `Worklog, Release & Deploy Server` → chứa `UcReleaseAndCosting` *(TV3)*
+  - **Tab 1:** `Dashboard KPI (TV3)` → chứa `UcDashboardOverview` *(TV3)*
+  - **Tab 2:** `1. Dự án, Nhân sự & Backlog (TV1)` → chứa `UcProjectAndBacklog` *(TV1)*
+  - **Tab 3:** `2. Sprint, Capacity & Kanban (TV2)` → chứa `UcSprintAndKanban` *(TV2)*
+  - **Tab 4:** `3. Worklog (TV3) & Release (TV4)` → chứa `UcReleaseAndCosting` *(Sub-tab 2: TV3 | Sub-tab 1: TV4)*
 
 ---
 
@@ -68,9 +68,9 @@ Sử dụng `SplitContainer` chia trên/dưới rõ ràng:
 
 ---
 
-### 2.4. Phân hệ Thành viên 3 — `UcReleaseAndCosting.cs` & `UcDashboardOverview.cs`
+### 2.4. Phân hệ Thành viên 3 (Worklog & Dashboard) & Thành viên 4 (Release & Deploy) — `UcReleaseAndCosting.cs` & `UcDashboardOverview.cs`
 
-Gồm 2 khu vực chính: **(a) Nhật ký Giờ công Worklog & Tính phí Ngân sách** và **(b) Đóng gói Release, Thẻ Server Động & Rollback**.
+Gồm 2 khu vực chính: **(a) Nhật ký Giờ công Worklog & Tính phí Ngân sách + Dashboard KPI** *(TV3)* và **(b) Đóng gói Release, Thẻ Server Động & Rollback** *(TV4)*.
 
 | Điều khiển | Kiểu | Thuộc tính quan trọng (Properties) | Sự kiện (Events) & Hành vi xử lý |
 | :--- | :--- | :--- | :--- |

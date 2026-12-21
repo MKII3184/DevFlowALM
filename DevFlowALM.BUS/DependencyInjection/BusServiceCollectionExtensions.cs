@@ -20,7 +20,7 @@ public static class BusServiceCollectionExtensions
         // Bước 2: Đăng ký 3 Business Services với vòng đời Transient (không giữ state DB giữa các lời gọi)
         services.AddTransient<IProjectBacklogService, ProjectBacklogService>();   // Thành viên 1
         services.AddTransient<ISprintExecutionService, SprintExecutionService>(); // Thành viên 2
-        services.AddTransient<IReleaseCostingService, ReleaseCostingService>();   // Thành viên 3
+        services.AddTransient<IReleaseCostingService, ReleaseCostingService>();   // Thành viên 3 (Costing/Dashboard) & Thành viên 4 (Release/Deploy)
 
         return services;
     }

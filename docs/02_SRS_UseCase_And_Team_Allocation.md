@@ -1,16 +1,17 @@
-# 02. Đặc tả Yêu cầu Phần mềm (SRS), Ma trận Phân công 3 Thành viên & Use Cases
+# 02. Đặc tả Yêu cầu Phần mềm (SRS), Ma trận Phân công 4 Thành viên & Use Cases
 
 ---
 
-## 1. Ma trận Phân công Tính năng cho Nhóm 3 Thành viên (WBS & Ownership)
+## 1. Ma trận Phân công Tính năng cho Nhóm 4 Thành viên (WBS & Ownership)
 
-Hệ thống được chia thành **3 Phân hệ nghiệp vụ khép kín** nối tiếp nhau theo chuỗi giá trị Agile/DevOps. Mỗi thành viên chịu trách nhiệm trọn gói từ tầng **DAL (Repository)** → **BUS (Service + Multi-Table Transaction)** → **GUI (UserControl độc lập)**.
+Hệ thống được chia thành **4 Phân hệ nghiệp vụ khép kín** nối tiếp nhau theo chuỗi giá trị Agile/DevOps. Mỗi thành viên chịu trách nhiệm trọn gói từ tầng **DAL (Repository)** → **BUS (Service + Multi-Table Transaction)** → **GUI (UserControl / Sub-tab độc lập)**, đảm bảo **mỗi người ≥ 3 tính năng và ≥ 1 Transaction đa bảng**:
 
 | Thành viên | Phân hệ phụ trách | Service (BUS) & UserControl (GUI) | Danh sách Tính năng Chi tiết (Mỗi người ≥ 3 tính năng) | Transaction Đa bảng phụ trách |
 | :---: | :--- | :--- | :--- | :--- |
-| **Thành viên 1** | **Phân hệ 1:** Quản trị Dự án, Nhân sự Developer & Product Backlog | `ProjectBacklogService.cs`<br>`UcProjectAndBacklog.cs` | **1.1.** Quản lý Dự án & Khởi tạo Hạ tầng Chuẩn (Bootstrap).<br>**1.2.** Quản lý Hồ sơ Nhân sự Developer (Vai trò, Kỹ năng, Đơn giá giờ, Định mức Sprint, Bật/Tắt trạng thái).<br>**1.3.** Quản lý Product Backlog (CRUD WorkItem) & Tìm kiếm/Lọc đa tiêu chí bằng LINQ Async. | **Transaction #1:** `CreateProjectBootstrapAsync` (Tạo đồng bộ trên 4 bảng: `Projects`, `ServerEnvironments`, `WorkItems`, `WorkItemHistories`). |
-| **Thành viên 2** | **Phân hệ 2:** Lập kế hoạch Sprint, Kiểm soát Capacity & Điều phối Kanban | `SprintExecutionService.cs`<br>`UcSprintAndKanban.cs` | **2.1.** Quản lý Chu kỳ Sprint, Kích hoạt Sprint & Cấu hình quỹ giờ (`SprintAllocation`) từng Dev.<br>**2.2.** Phân bổ hàng loạt Backlog vào Sprint kèm Chốt chặn Chống quá tải Capacity.<br>**2.3.** Điều phối trạng thái Kanban (có Audit Trail) & Đóng Sprint tự động Rollover Task tồn đọng. | **Transaction #2:** `AssignBacklogItemsToSprintAsync` (3 bảng: `SprintAllocations`, `WorkItems`, `WorkItemHistories`, tự Rollback khi vượt 100% Capacity).<br>**Transaction #3:** `CloseSprintWithRolloverAsync` (4 bảng: `Sprints`, `WorkItems`, `SprintAllocations`, `WorkItemHistories`). |
-| **Thành viên 3** | **Phân hệ 3:** Tính chi phí Worklog, Đóng gói Release, Triển khai Server & Dashboard | `ReleaseCostingService.cs`<br>`UcReleaseAndCosting.cs`<br>`UcDashboardOverview.cs` | **3.1.** Ghi nhận Worklog Timesheet & Khấu trừ Ngân sách Dự án tự động theo đơn giá Dev.<br>**3.2.** Đóng gói Bản phát hành (Release Package) từ các Task `Done` & Tự sinh Release Notes.<br>**3.3.** Triển khai Server (`DEV`/`STAGING`/`PROD` theo Quality Gate), Rollback Khẩn cấp & Dashboard KPI tổng hợp. | **Transaction #4:** `LogWorkAndBurnBudgetAsync` (5 bảng: `WorkLogs`, `WorkItems`, `SprintAllocations`, `Projects`, `WorkItemHistories`).<br>**Transaction #5a/5b/5c:** `CreateReleasePackageAsync`, `DeployReleaseAsync`, `RollbackEnvironmentAsync` (4 bảng: `ReleasePackages`, `ServerEnvironments`, `DeploymentRecords`, `WorkItems` + `WorkItemHistories`). |
+| **Thành viên 1 (TV1)** | **Phân hệ 1:** Quản trị Dự án, Nhân sự Developer & Product Backlog | `ProjectBacklogService.cs`<br>`UcProjectAndBacklog.cs` | **1.1.** Quản lý Dự án & Khởi tạo Hạ tầng Chuẩn (Bootstrap) + Sửa thông tin Dự án.<br>**1.2.** Quản lý Hồ sơ Nhân sự Developer (Vai trò, Kỹ năng, Đơn giá giờ, Định mức Sprint, Bật/Tắt Active).<br>**1.3.** Quản lý Product Backlog (CRUD WorkItem, `BR-04`) & Tìm kiếm/Lọc đa tiêu chí bằng LINQ Async. | **Transaction #1 (4 bảng):** `CreateProjectBootstrapAsync` (`Projects`, `ServerEnvironments`, `WorkItems`, `WorkItemHistories`). |
+| **Thành viên 2 (TV2)** | **Phân hệ 2:** Lập kế hoạch Sprint, Kiểm soát Capacity & Điều phối Kanban | `SprintExecutionService.cs`<br>`UcSprintAndKanban.cs` | **2.1.** Quản lý Chu kỳ Sprint, Kích hoạt Sprint (`BR-06`) & Cấu hình quỹ giờ (`SprintAllocation`) từng Dev.<br>**2.2.** Phân bổ hàng loạt Backlog vào Sprint kèm Chốt chặn Chống quá tải Capacity Guard (`BR-05`).<br>**2.3.** Điều phối trạng thái Kanban (`BR-07` + Audit Trail) & Đóng Sprint tự động Rollover Task tồn đọng. | **Transaction #2 (3 bảng):** `AssignBacklogItemsToSprintAsync` (`SprintAllocations`, `WorkItems`, `WorkItemHistories`, tự Rollback khi vượt 100% Capacity).<br>**Transaction #3 (4 bảng):** `CloseSprintWithRolloverAsync` (`Sprints`, `WorkItems`, `SprintAllocations`, `WorkItemHistories`). |
+| **Thành viên 3 (TV3)** | **Phân hệ 3:** Chấm công Worklog, Kiểm soát Ngân sách & Dashboard KPI | `ReleaseCostingService.cs` *(nhóm Costing & Dashboard)*<br>`UcReleaseAndCosting.cs` *(Sub-tab 2: Worklog)*<br>`UcDashboardOverview.cs` | **3.1.** Ghi nhận Worklog Timesheet & tính nhẩm chi phí realtime theo đơn giá `HourlyRate`.<br>**3.2.** Khấu trừ Ngân sách Dự án (`BR-08` chặn vượt trần) & tự động chuyển `Todo → InProgress` (`BR-09`).<br>**3.3.** Dashboard KPI tổng hợp bằng LINQ (4 thẻ KPI, trạng thái 3 Server, bảng tải Team & Deploy gần đây). | **Transaction #4 (5 bảng):** `LogWorkAndBurnBudgetAsync` (`WorkLogs`, `WorkItems`, `WorkItemHistories`, `SprintAllocations`, `Projects`). |
+| **Thành viên 4 (TV4)** | **Phân hệ 4:** Đóng gói Release, Triển khai Server Quality Gate & Rollback | `ReleaseCostingService.cs` *(nhóm Release & DevOps)*<br>`UcReleaseAndCosting.cs` *(Sub-tab 1: Release & Deploy)* | **4.1.** Đóng gói Bản phát hành (Release Package) từ các Task `Done` & Tự sinh Release Notes (`BR-10`).<br>**4.2.** Triển khai Server động (`DEV`/`STAGING`/`PROD`) kèm Cổng Chất lượng Quality Gate (`BR-11`) & Hotfix Bypass.<br>**4.3.** Hoàn tác khẩn cấp Emergency Rollback (`BR-12`) & Nhật ký lịch sử `DeploymentRecords`. | **Transaction #5a (3 bảng):** `CreateReleasePackageAsync` (`ReleasePackages`, `WorkItems`, `WorkItemHistories`).<br>**Transaction #5b (3 bảng):** `DeployReleaseAsync` (`ReleasePackages`, `ServerEnvironments`, `DeploymentRecords`).<br>**Transaction #5c (5 bảng):** `RollbackEnvironmentAsync` (`ServerEnvironments`, `ReleasePackages`, `WorkItems`, `WorkItemHistories`, `DeploymentRecords`). |
 
 ---
 
@@ -122,7 +123,7 @@ flowchart LR
   5. `CommitTransactionAsync()`, làm mới thanh tiến độ ngân sách dự án trên Header.
 - **Luồng ngoại lệ:** Vượt ngân sách dự án hoặc số giờ không hợp lệ → `RollbackTransactionAsync()` và cảnh báo rõ số tiền vượt mức.
 
-### UC-08: Đóng gói Bản phát hành (Release Packaging Transaction) — *TV3*
+### UC-08: Đóng gói Bản phát hành (Release Packaging Transaction) — *TV4*
 - **Actor:** Release / DevOps Engineer
 - **Luồng chính:**
   1. Hệ thống liệt kê danh sách các `WorkItem` đã đạt trạng thái `Done` và chưa thuộc bản phát hành nào.
@@ -135,7 +136,7 @@ flowchart LR
      - Cập nhật tất cả `WorkItem` được chọn: `ReleaseId = newRelease.ReleaseId`, `Status = Released`, kèm `WorkItemHistory`.
   5. `CommitTransactionAsync()`.
 
-### UC-09: Triển khai Server theo Quality Gate & Rollback Khẩn cấp — *TV3*
+### UC-09: Triển khai Server theo Quality Gate & Rollback Khẩn cấp — *TV4*
 - **Actor:** DevOps / Release Engineer
 - **Luồng chính (Deploy):**
   1. Chọn một `ReleasePackage` từ lưới danh sách bản phát hành.

@@ -12,7 +12,7 @@ flowchart LR
         MainForm["MainForm (Shell)"]
         UC1["UcProjectAndBacklog (TV1)"]
         UC2["UcSprintAndKanban (TV2)"]
-        UC3["UcReleaseAndCosting (TV3)"]
+        UC3["UcReleaseAndCosting (TV3: Worklog | TV4: Release)"]
         UC0["UcDashboardOverview (TV3)"]
     end
 
@@ -162,7 +162,7 @@ sequenceDiagram
     end
 ```
 
-### 4.3. Transaction #5b & #5c: Deploy Quality Gate & Rollback Khẩn cấp (TV3)
+### 4.3. Transaction #5b & #5c: Deploy Quality Gate & Rollback Khẩn cấp (TV4)
 
 ```mermaid
 sequenceDiagram

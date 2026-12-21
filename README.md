@@ -27,7 +27,7 @@ Hệ thống giải quyết trọn vẹn luồng nghiệp vụ phần mềm th�
 ```mermaid
 flowchart LR
     GUI["DevFlowALM.GUI\n(WinForms MainForm + 4 UserControls)\nCHỈ gọi BUS qua Interface"]
-    BUS["DevFlowALM.BUS\n(3 Services: TV1, TV2, TV3)\nBusiness Rules BR-01..BR-12 + ACID Transactions"]
+    BUS["DevFlowALM.BUS\n(3 Services chia cho 4 TV: TV1, TV2, TV3, TV4)\nBusiness Rules BR-01..BR-12 + ACID Transactions"]
     DAL["DevFlowALM.DAL\n(UnitOfWorkFactory + 6 LINQ Repositories\n+ DevFlowDbContext + Migrations)"]
     ENT["DevFlowALM.Entities\n(10 Entities + Enums + DTOs)"]
     DB[("MySQL 8.0+\nDevFlowAlmDb\n(10 Tables)")]
@@ -42,24 +42,25 @@ flowchart LR
 
 ---
 
-## 2. Phân công Nhóm 3 Thành viên & Danh mục Transaction Đa bảng
+## 2. Phân công Nhóm 4 Thành viên & Danh mục Transaction Đa bảng
 
 | Thành viên | Màn hình WinForms (`GUI`) | Service (`BUS`) | Tính năng & Nghiệp vụ chính | Giao dịch ACID Đa bảng phụ trách |
 | :--- | :--- | :--- | :--- | :--- |
-| **Thành viên 1 (TV1)** | `UcProjectAndBacklog` | `ProjectBacklogService` | • Quản trị Dự án & Khởi tạo chuẩn DevOps<br>• CRUD Hồ sơ Developer & Bật/Tắt Active<br>• CRUD Product Backlog, Lọc LINQ 4 tiêu chí & Luật xóa `BR-04` | **Transaction #1 (4 bảng):** Khởi tạo đồng bộ `Projects` + 3 `ServerEnvironments` (`DEV/STAGING/PROD`) + 2 Starter `WorkItems` + `WorkItemHistories` |
+| **Thành viên 1 (TV1)** | `UcProjectAndBacklog` | `ProjectBacklogService` | • Quản trị Dự án & Khởi tạo chuẩn DevOps + Sửa Dự án<br>• CRUD Hồ sơ Developer & Bật/Tắt Active<br>• CRUD Product Backlog, Lọc LINQ 4 tiêu chí & Luật xóa `BR-04` | **Transaction #1 (4 bảng):** Khởi tạo đồng bộ `Projects` + 3 `ServerEnvironments` (`DEV/STAGING/PROD`) + 2 Starter `WorkItems` + `WorkItemHistories` |
 | **Thành viên 2 (TV2)** | `UcSprintAndKanban` | `SprintExecutionService` | • Tạo Sprint + Khởi tạo sẵn Capacity Team & Kích hoạt Sprint (`BR-06`)<br>• Phân bổ lô Backlog vào Sprint kèm Capacity Guard (`BR-05`)<br>• Điều phối Kanban State Machine (`BR-07`) + Audit Trail<br>• Đóng Sprint & Rollover hạng mục tồn | **Transaction #2 (3 bảng):** Capacity Guard 100% — vượt 1 giờ lập tức `Rollback` cả lô<br>**Transaction #3 (4 bảng):** Đóng Sprint + Tự động Rollover Task chưa `Done` sang Sprint kế hoặc Product Backlog |
-| **Thành viên 3 (TV3)** | `UcReleaseAndCosting`<br>`UcDashboardOverview` | `ReleaseCostingService` | • Ghi nhận Worklog & Khấu trừ Ngân sách realtime (`BR-08`, `BR-09`)<br>• Đóng gói Release Package & tự sinh Release Notes (`BR-10`)<br>• Triển khai Server với chốt chặn Quality Gate Staging → Prod (`BR-11`)<br>• Rollback khẩn cấp (`BR-12`) & Dashboard KPI tổng hợp LINQ | **Transaction #4 (5 bảng):** Ghi `WorkLogs` + cộng `ActualHours` + trừ `SpentBudget` (chặn vượt ngân sách) + tự động `Todo → InProgress` + Audit Trail<br>**Transactions #5a / #5b / #5c (4–5 bảng):** Đóng gói Release, Deploy có Quality Gate và Emergency Rollback mở lại Task về `QAVerify` |
+| **Thành viên 3 (TV3)** | `UcReleaseAndCosting` *(Sub-tab 2: Worklog)*<br>`UcDashboardOverview` | `ReleaseCostingService` *(Costing & Dashboard)* | • Ghi nhận Worklog & tính nhẩm chi phí realtime (`HourlyRate`)<br>• Khấu trừ Ngân sách dự án (`BR-08`) & tự động `Todo → InProgress` (`BR-09`)<br>• Dashboard KPI tổng hợp LINQ (4 thẻ KPI, trạng thái 3 Server, tải Team) | **Transaction #4 (5 bảng):** Ghi `WorkLogs` + cộng `ActualHours` + trừ `SpentBudget` (chặn vượt ngân sách) + tự động `Todo → InProgress` + Audit Trail |
+| **Thành viên 4 (TV4)** | `UcReleaseAndCosting` *(Sub-tab 1: Release & Deploy)* | `ReleaseCostingService` *(Release & DevOps)* | • Đóng gói Release Package từ Task `Done` & tự sinh Release Notes (`BR-10`)<br>• Triển khai Server động (`DEV`/`STAGING`/`PROD`) kèm Quality Gate (`BR-11`) & Hotfix Bypass<br>• Rollback khẩn cấp (`BR-12`) & Nhật ký triển khai | **Transactions #5a / #5b (3 bảng):** Đóng gói Release & Deploy có Quality Gate<br>**Transaction #5c (5 bảng):** Emergency Rollback khôi phục Server, đánh dấu bản lỗi `RolledBack` & mở lại Task về `QAVerify` |
 
 ---
 
 ## 3. Hình ảnh Giao diện Thực tế (WinForms .NET 10)
 
-| Dashboard Tổng quan KPI & Hạ tầng Server | TV1: Product Backlog & Lọc LINQ Đa tiêu chí |
+| TV3: Dashboard Tổng quan KPI & Hạ tầng Server | TV1: Product Backlog & Lọc LINQ Đa tiêu chí |
 | :---: | :---: |
 | ![Dashboard KPI](docs/screenshots/01_dashboard.png) | ![Product Backlog](docs/screenshots/02_backlog.png) |
 | **TV1: Quản trị Dự án (Bootstrap Tx #1) & Nhân sự Developer** | **TV2: Lập Sprint, Capacity Guard (Tx #2) & Kanban (Tx #3)** |
 | ![Projects and Developers](docs/screenshots/03_projects_devs.png) | ![Sprint and Kanban](docs/screenshots/04_sprint_kanban.png) |
-| **TV3: Đóng gói Release, Quality Gate & Emergency Rollback** | **TV3: Ghi nhận Worklog Timesheet & Khấu trừ Ngân sách (Tx #4)** |
+| **TV4: Đóng gói Release, Quality Gate & Emergency Rollback** | **TV3: Ghi nhận Worklog Timesheet & Khấu trừ Ngân sách (Tx #4)** |
 | ![Release and Servers](docs/screenshots/05_release_servers.png) | ![Worklog Costing](docs/screenshots/06_worklog_costing.png) |
 
 ---
@@ -154,8 +155,8 @@ Kết quả mong đợi:
 [PASS #05] TC-05 (TV2 Transaction #2 Commit): Phân bổ hợp lệ cập nhật đúng AllocatedHours = 27h/30h.
 [PASS #06] TC-06/08/09 (TV3 Transaction #4 + BR-08/09): Worklog trừ đúng 4,000,000đ, tự chuyển Todo->InProgress & Rollback khi vượt ngân sách 5,000,000đ!
 [PASS #07] TC-07 (TV2 Transaction #3 Rollover): Đóng Sprint 01 & tự động chuyển 1 Task tồn (TST-102, 12h) sang Sprint 02!
-[PASS #08] TC-10 (TV3 Quality Gate BR-11): Đã chặn triển khai thẳng v1.0.0 lên PRODUCTION khi chưa qua STAGING!
-[PASS #09] TC-11 (TV3 Transaction #5c Rollback): PRODUCTION hoàn tác tức thì v2.0.0 -> v1.0.0 & mở lại TST-101 về QAVerify!
+[PASS #08] TC-10 (TV4 Quality Gate BR-11): Đã chặn triển khai thẳng v1.0.0 lên PRODUCTION khi chưa qua STAGING!
+[PASS #09] TC-11 (TV4 Transaction #5c Rollback): PRODUCTION hoàn tác tức thì v2.0.0 -> v1.0.0 & mở lại TST-101 về QAVerify!
 
   TỔNG KẾT: 9/9 TEST CASES ĐẠT 100% TRÊN MYSQL THẬT!
 ```
@@ -197,7 +198,7 @@ DevFlowALM/
 ├── DevFlowALM.sln                 # Solution chính gom toàn bộ 5 project
 ├── DevFlowALM.Entities/           # Tầng 1: 10 Domain Entities, Enums & DTOs
 ├── DevFlowALM.DAL/                # Tầng 2: DbContext (Fluent API), Migrations, 6 Repositories, UnitOfWorkFactory, Seeder
-├── DevFlowALM.BUS/                # Tầng 3: 3 Business Services (TV1/TV2/TV3), Validation & ACID Transactions
+├── DevFlowALM.BUS/                # Tầng 3: 3 Business Services (TV1/TV2/TV3/TV4), Validation & ACID Transactions
 ├── DevFlowALM.GUI/                # Tầng 4: WinForms Composition Root (DI), MainForm & 4 UserControls
 ├── DevFlowALM.Verifier/           # Bộ kiểm thử tích hợp tự động 9/9 test cases trên MySQL thật
 └── docs/                          # Cẩm nang đọc hiểu code (00) + 6 tài liệu đặc tả BA -> Tech & ảnh giao diện
@@ -214,7 +215,7 @@ DevFlowALM/
 ### Đọc nhanh Bộ Tài liệu Giải phẫu Code & Đặc tả
 0. **[00 — Cẩm nang Giải phẫu & Đọc hiểu Toàn bộ Code từ A–Z](docs/00_Huong_Dan_Doc_Hieu_Toan_Bo_Code.md):** Giải mã ký hiệu C# cơ bản, bản đồ toàn bộ file `.cs`, luồng khởi động `F5`, giải phẫu code từng tầng (`Entities`, `DAL`, `BUS`, `GUI`), 5 giao dịch ACID, thuộc tính/sự kiện WinForms và theo dấu 1 cú click chuột xuyên suốt 4 tầng.
 1. **[01 — Business Requirements Document (BRD)](docs/01_BRD_Business_Requirements.md):** Bài toán nghiệp vụ, phạm vi hệ thống và 12 quy tắc nghiệp vụ (`BR-01..BR-12`).
-2. **[02 — SRS, Use Cases & Phân công 3 Thành viên](docs/02_SRS_UseCase_And_Team_Allocation.md):** Đặc tả Use Case, luồng chính/luồng ngoại lệ và bảng chia công việc minh bạch.
+2. **[02 — SRS, Use Cases & Phân công 4 Thành viên](docs/02_SRS_UseCase_And_Team_Allocation.md):** Đặc tả Use Case, luồng chính/luồng ngoại lệ và bảng chia công việc minh bạch.
 3. **[03 — Đặc tả Giao diện WinForms, Thuộc tính & Sự kiện](docs/03_UI_UX_Controls_And_Events_Spec.md):** Giải thích chi tiết từng Control WinForms, thuộc tính cốt lõi và luồng xử lý sự kiện.
 4. **[04 — Kiến trúc Kỹ thuật: 3-Layer, DI, Async & ACID Transactions](docs/04_Technical_Architecture_DI_Async_Transaction.md):** Thiết kế tầng, cơ chế `UnitOfWorkFactory` cô lập `DbContext` và sơ đồ 5 giao dịch đa bảng.
 5. **[05 — Sơ đồ ERD & Từ điển Cơ sở dữ liệu MySQL](docs/05_Database_ERD_And_Data_Dictionary.md):** Sơ đồ quan hệ 10 bảng, khóa ngoại `Restrict`, Unique Index và kiểu dữ liệu `decimal(18,2)`.

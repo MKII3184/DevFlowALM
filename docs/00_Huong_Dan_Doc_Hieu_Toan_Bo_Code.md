@@ -14,7 +14,7 @@
 - [Chương 2 — Bản Đồ Toàn Bộ Mã Nguồn & Luồng Khởi Động Khi Nhấn `F5`](#chương-2--bản-đồ-toàn-bộ-mã-nguồn--luồng-khởi-động-khi-nhấn-f5)
 - [Chương 3 — Giải Phẫu Code Tầng 1 (`DevFlowALM.Entities`): Khuôn Bảng & Hộp DTO](#chương-3--giải-phẫu-code-tầng-1-devflowalmentities-khuôn-bảng--hộp-dto)
 - [Chương 4 — Giải Phẫu Code Tầng 2 (`DevFlowALM.DAL`): EF Core, LINQ & Unit of Work](#chương-4--giải-phẫu-code-tầng-2-devflowalmdal-ef-core-linq--unit-of-work)
-- [Chương 5 — Giải Phẫu Code Tầng 3 (`DevFlowALM.BUS`): Từng Dòng 5 Giao Dịch ACID (TV1 / TV2 / TV3)](#chương-5--giải-phẫu-code-tầng-3-devflowalmbus-từng-dòng-5-giao-dịch-acid-tv1--tv2--tv3)
+- [Chương 5 — Giải Phẫu Code Tầng 3 (`DevFlowALM.BUS`): Từng Dòng 5 Giao Dịch ACID (TV1 / TV2 / TV3 / TV4)](#chương-5--giải-phẫu-code-tầng-3-devflowalmbus-từng-dòng-5-giao-dịch-acid-tv1--tv2--tv3--tv4)
 - [Chương 6 — Giải Phẫu Code Tầng 4 (`DevFlowALM.GUI`): Thuộc Tính Control, Sự Kiện & 5 Kỹ Thuật WinForms](#chương-6--giải-phẫu-code-tầng-4-devflowalmgui-thuộc-tính-control-sự-kiện--5-kỹ-thuật-winforms)
 - [Chương 7 — Theo Dấu 1 Cú Click Chuột Xuyên Suốt 4 Tầng (Từ Đầu Đến Cuối)](#chương-7--theo-dấu-1-cú-click-chuột-xuyên-suốt-4-tầng-từ-đầu-đến-cuối)
 
@@ -82,7 +82,7 @@ DevFlowALM.sln
 │   ├── Services/
 │   │   ├── ProjectBacklogService.cs            -> Nghiệp vụ TV1 (Tx #1 Bootstrap, Dev CRUD, Backlog LINQ & BR-04)
 │   │   ├── SprintExecutionService.cs           -> Nghiệp vụ TV2 (Tx #2 Capacity Guard, Kanban BR-07, Tx #3 Rollover)
-│   │   └── ReleaseCostingService.cs            -> Nghiệp vụ TV3 (Tx #4 Worklog 5 bảng, Tx #5a/b/c Release & Rollback)
+│   │   └── ReleaseCostingService.cs            -> TV3 (Tx #4 Worklog & Dashboard) + TV4 (Tx #5a/b/c Release & Rollback)
 │   └── DependencyInjection/BusServiceCollectionExtensions.cs -> Hàm AddDevFlowApplication() nối DAL + BUS cho GUI
 │
 ├── 4. DevFlowALM.GUI               (TẦNG 4: Giao diện WinForms — CHỈ phụ thuộc BUS + Entities!)
@@ -94,7 +94,7 @@ DevFlowALM.sln
 │       ├── UcDashboardOverview.cs (+ .Designer.cs) -> Tab 0: Dashboard KPI tổng quan (TV3)
 │       ├── UcProjectAndBacklog.cs (+ .Designer.cs) -> Tab 1: Dự án, Nhân sự & Backlog (TV1)
 │       ├── UcSprintAndKanban.cs (+ .Designer.cs)   -> Tab 2: Sprint, Capacity Guard & Kanban (TV2)
-│       └── UcReleaseAndCosting.cs (+ .Designer.cs) -> Tab 3: Release, Server Deploy & Worklog (TV3)
+│       └── UcReleaseAndCosting.cs (+ .Designer.cs) -> Tab 3: Worklog (TV3) & Release/Server Deploy (TV4)
 │
 └── 5. DevFlowALM.Verifier          (Project kiểm thử tự động 9/9 kịch bản ACID & LINQ trên MySQL thật)
     └── Program.cs
@@ -329,7 +329,7 @@ Khi tầng BUS dùng cú pháp `await using var uow = _uowFactory.Create();`:
 
 ---
 
-## Chương 5 — Giải Phẫu Code Tầng 3 (`DevFlowALM.BUS`): Từng Dòng 5 Giao Dịch ACID (TV1 / TV2 / TV3)
+## Chương 5 — Giải Phẫu Code Tầng 3 (`DevFlowALM.BUS`): Từng Dòng 5 Giao Dịch ACID (TV1 / TV2 / TV3 / TV4)
 
 ### 5.1. Khuôn mẫu vàng 10 dòng của mọi Transaction trong dự án
 
@@ -426,9 +426,9 @@ Hàm dùng `switch expression` của C# quy định **đồ thị chuyển bư�
 
 ---
 
-### 5.4. Thành viên 3 — `ReleaseCostingService.cs`
+### 5.4. Thành viên 3 & Thành viên 4 — `ReleaseCostingService.cs`
 
-#### A. Transaction #4: `LogWorkAndBurnBudgetAsync(...)` (5 bảng: `WorkLogs`, `WorkItems`, `WorkItemHistories`, `SprintAllocations`, `Projects`)
+#### A. [TV3] Transaction #4: `LogWorkAndBurnBudgetAsync(...)` (5 bảng: `WorkLogs`, `WorkItems`, `WorkItemHistories`, `SprintAllocations`, `Projects`)
 ```csharp
 decimal costAmount = Math.Round(hoursSpent * dev.HourlyRate, 2);   // Khóa đơn giá giờ công tại thời điểm chấm công
 await uow.WorkLogs.AddAsync(new WorkLog { ..., CostAmount = costAmount }); // Bảng 1: Ghi nhật ký giờ công
@@ -457,7 +457,7 @@ if (project.SpentBudget > project.TotalBudget)
 await uow.CommitTransactionAsync();
 ```
 
-#### B. Transactions #5a, #5b & #5c: Đóng gói Release, Cổng Chất Lượng Quality Gate (`BR-11`) & Rollback Khẩn Cấp (`BR-12`)
+#### B. [TV4] Transactions #5a, #5b & #5c: Đóng gói Release, Cổng Chất Lượng Quality Gate (`BR-11`) & Rollback Khẩn Cấp (`BR-12`)
 1. **`CreateReleasePackageAsync` (Tx #5a — 3 bảng):** Kiểm tra mọi item phải `Status == Done && ReleaseId == null` (`BR-10`), dùng `StringBuilder` tự ghép `ReleaseNotes`, tạo `ReleasePackage`, gán `item.ReleaseId = release.ReleaseId` và chuyển `item.Status = WorkItemStatus.Released` + ghi `WorkItemHistory`.
 2. **`DeployReleaseAsync` (Tx #5b — 3 bảng):** Khi đích là `EnvironmentTier.Production`, gọi `await uow.Releases.HasSuccessfulStagingDeployAsync(releaseId)`. Nếu `false` (chưa chạy qua Staging) và không thỏa `emergencyHotfixBypass && containsHotfix` → **ném lỗi chặn triển khai**! Nếu hợp lệ: lưu lại `previousReleaseId = env.CurrentReleaseId`, hạ bản cũ sang `Deprecated`, trỏ `env.CurrentReleaseId = release.ReleaseId` và thêm dòng vào `DeploymentRecords`.
 3. **`RollbackEnvironmentAsync` (Tx #5c — 5 bảng):** Tra bản ghi Deploy gần nhất để lấy `PreviousReleaseId` làm điểm khôi phục → trỏ `env.CurrentReleaseId = prevReleaseId` → đổi trạng thái bản lỗi thành `ReleaseStatus.RolledBack` → khôi phục bản cũ về `ProductionLive` → tải toàn bộ `WorkItems` thuộc bản lỗi đổi ngược từ `Released → QAVerify` kèm `WorkItemHistory` → ghi thêm 1 bản ghi `DeploymentAction.Rollback` → `CommitTransactionAsync()`.
@@ -481,7 +481,7 @@ public MainForm(
 - **Điểm thông minh 1:** `MainForm` không tự viết `new UcProjectAndBacklog(...)` mà nhận cả 4 màn hình con trực tiếp từ **DI Container** rồi gắn vào 4 `TabPage` (`Dock = DockStyle.Fill`).
 - **Điểm thông minh 2 (Callback `Func<Task>?`):** Thay vì để màn hình con phải nắm tham chiếu ngược về `MainForm`, các `UserControl` chỉ khai báo 1 sợi dây tín hiệu `public Func<Task>? OnDataChangedAsync { get; set; }`. Ở `MainForm`, ta nối dây:
   `_ucReleaseCosting.OnDataChangedAsync = () => ReloadAllModulesAsync();`
-  Nhờ vậy, mỗi khi TV3 lưu Worklog hay Deploy xong, nó chỉ bấm chuông `await OnDataChangedAsync()`, là `MainForm` tự động cập nhật thanh ngân sách trên Header và làm mới toàn bộ Dashboard!
+  Nhờ vậy, mỗi khi TV3 lưu Worklog hay TV4 Deploy/Rollback xong, màn hình con chỉ bấm chuông `await OnDataChangedAsync()`, là `MainForm` tự động cập nhật thanh ngân sách trên Header và làm mới toàn bộ Dashboard!
 - **Tại sao trên các property callback có `[Browsable(false)]` & `[DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]`?** Để WinForms Designer (`.NET 9/10`) không cố sinh mã lưu thuộc tính hàm `Func<Task>` vào file `.Designer.cs` (tránh lỗi biên dịch `WFO1000`).
 
 ### 6.2. Bảng tra cứu nhanh Thuộc tính (Properties) & Sự kiện (Events) của 11 Điều khiển WinForms
@@ -627,7 +627,8 @@ sequenceDiagram
 ---
 
 > **Gợi ý cách học thuộc nhanh trong 20 phút cho từng thành viên trước giờ vấn đáp:**
-> - **Cả 3 thành viên cùng đọc kỹ:** Chương 1 (ký hiệu C#), Chương 2 (`Program.cs` & DI), Chương 4 (LINQ `GetFilteredAsync` & `UnitOfWorkFactory`), và Chương 6 (5 kỹ thuật WinForms).
+> - **Cả 4 thành viên cùng đọc kỹ:** Chương 1 (ký hiệu C#), Chương 2 (`Program.cs` & DI), Chương 4 (LINQ `GetFilteredAsync` & `UnitOfWorkFactory`), và Chương 6 (5 kỹ thuật WinForms).
 > - **Thành viên 1 đọc sâu thêm:** Mục 5.2 (`ProjectBacklogService.cs`) + file `UcProjectAndBacklog.cs`.
 > - **Thành viên 2 đọc sâu thêm:** Mục 5.3 (`SprintExecutionService.cs`) + file `UcSprintAndKanban.cs`.
-> - **Thành viên 3 đọc sâu thêm:** Mục 5.4 (`ReleaseCostingService.cs`) + Chương 7 + file `UcReleaseAndCosting.cs` & `UcDashboardOverview.cs`.
+> - **Thành viên 3 đọc sâu thêm:** Mục 5.4.A (`LogWorkAndBurnBudgetAsync` + `GetDashboardOverviewAsync`) + Chương 7 + file `UcReleaseAndCosting.cs` (Sub-tab 2: Worklog) & `UcDashboardOverview.cs`.
+> - **Thành viên 4 đọc sâu thêm:** Mục 5.4.B (`CreateReleasePackageAsync`, `DeployReleaseAsync`, `RollbackEnvironmentAsync`) + file `UcReleaseAndCosting.cs` (Sub-tab 1: Release & thẻ Server động).

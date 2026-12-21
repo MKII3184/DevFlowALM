@@ -241,7 +241,7 @@ try
                && sp2Caps.First(c => c.DeveloperId == dev.DeveloperId).AllocatedHours == 12m,
         "TC-07 (TV2 Transaction #3 Rollover): Đóng Sprint 01 & tự động chuyển 1 Task tồn (TST-102, 12h) sang Sprint 02!");
 
-    // TC-10 & TC-11: TV3 Release Packaging, Quality Gate Block, Staging -> Prod Deploy & Instant Rollback
+    // TC-10 & TC-11: TV4 Release Packaging, Quality Gate Block, Staging -> Prod Deploy & Instant Rollback
     // First create base release v1.0.0 using starter item #1 moved to Done, deploy to Staging & Prod so Prod has a baseline
     var starter1 = starterItems[0];
     await sprintService.AssignBacklogItemsToSprintAsync(sp2.SprintId, dev.DeveloperId, new List<int> { starter1.WorkItemId }, "SM");
@@ -266,7 +266,7 @@ try
     {
         gateBlocked = true;
     }
-    AssertTrue(gateBlocked, "TC-10 (TV3 Quality Gate BR-11): Đã chặn triển khai thẳng v1.0.0 lên PRODUCTION khi chưa qua STAGING!");
+    AssertTrue(gateBlocked, "TC-10 (TV4 Quality Gate BR-11): Đã chặn triển khai thẳng v1.0.0 lên PRODUCTION khi chưa qua STAGING!");
 
     // Pass Staging -> Deploy Prod (v1.0.0 is now Live!)
     await releaseService.DeployReleaseAsync(rel1.ReleaseId, stgEnv.EnvironmentId, "DevOps");
@@ -291,7 +291,7 @@ try
                && itemAReopened.Status == WorkItemStatus.QAVerify
                && itemAReopened.ReleaseId == null
                && kpi.TotalRollbacks == 1,
-        "TC-11 (TV3 Transaction #5c Rollback): PRODUCTION hoàn tác tức thì v2.0.0 -> v1.0.0 & mở lại TST-101 về QAVerify!");
+        "TC-11 (TV4 Transaction #5c Rollback): PRODUCTION hoàn tác tức thì v2.0.0 -> v1.0.0 & mở lại TST-101 về QAVerify!");
 
     Console.WriteLine($"\n=========================================================================");
     Console.WriteLine($"  TỔNG KẾT: {passed}/{passed} TEST CASES ĐẠT 100% TRÊN MYSQL THẬT!");

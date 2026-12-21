@@ -46,7 +46,7 @@ internal static class Program
         // (Project DevFlowALM.GUI không hề tham chiếu DevFlowALM.DAL hay EF Core!)
         services.AddDevFlowApplication(connStr);
 
-        // Đăng ký 4 UserControl phân hệ của 3 thành viên và MainForm với vòng đời Transient
+        // Đăng ký 4 UserControl phân hệ của 4 thành viên và MainForm với vòng đời Transient
         // Khi MainForm được yêu cầu, DI Container sẽ tự động tạo và tiêm cả 4 UserControl cùng Services vào Constructor
         services.AddTransient<UcDashboardOverview>();
         services.AddTransient<UcProjectAndBacklog>();

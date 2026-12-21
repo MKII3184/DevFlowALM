@@ -174,7 +174,7 @@ public class WorkLogDto
 }
 
 /// <summary>
-/// DTO trạng thái Môi trường Server — gán vào thuộc tính Button.Tag của từng thẻ Server động (TV3)
+/// DTO trạng thái Môi trường Server — gán vào thuộc tính Button.Tag của từng thẻ Server động (TV4)
 /// </summary>
 public class EnvironmentStatusDto
 {

@@ -8,7 +8,7 @@ using DevFlowALM.Entities.Enums;
 namespace DevFlowALM.BUS.Services;
 
 /// <summary>
-/// Cài đặt tầng Nghiệp vụ (BUS) cho Phân hệ Thành viên 3:
+/// Cài đặt tầng Nghiệp vụ (BUS) cho Phân hệ Thành viên 3 (Costing & Dashboard) và Thành viên 4 (Release & DevOps):
 ///   - Transaction #4 (5 bảng): Ghi nhận WorkLog Timesheet, tự chuyển Todo -> InProgress & Khấu trừ Ngân sách Dự án (BR-08, BR-09)
 ///   - Transaction #5a (3 bảng): Đóng gói các Task Done thành ReleasePackage & tự sinh ReleaseNotes (BR-10)
 ///   - Transaction #5b (3 bảng): Triển khai Server kèm Cổng chất lượng Staging -> Production (Quality Gate BR-11)
@@ -205,7 +205,7 @@ public class ReleaseCostingService : IReleaseCostingService
     }
 
     /// <summary>
-    /// TRANSACTION #5a (Phân hệ TV3 — Đóng gói Bản phát hành trên 3 bảng):
+    /// TRANSACTION #5a (Phân hệ TV4 — Đóng gói Bản phát hành trên 3 bảng):
     ///   1. ReleasePackages   : Tạo bản phát hành mới ở trạng thái Draft với ReleaseNotes tự sinh
     ///   2. WorkItems         : Kiểm tra BR-10 (phải ở Done & chưa có ReleaseId), gán ReleaseId & khóa sang Released
     ///   3. WorkItemHistories : Lưu vết Audit Trail từng hạng mục được đóng gói
@@ -377,7 +377,7 @@ public class ReleaseCostingService : IReleaseCostingService
     }
 
     /// <summary>
-    /// TRANSACTION #5b (Phân hệ TV3 — Triển khai Server kèm Cổng Chất lượng Quality Gate BR-11):
+    /// TRANSACTION #5b (Phân hệ TV4 — Triển khai Server kèm Cổng Chất lượng Quality Gate BR-11):
     /// Thao tác nguyên tử trên 3 bảng:
     ///   1. ReleasePackages    : Cập nhật Status (StagingDeployed / ProductionLive) và hạ bản cũ sang Deprecated
     ///   2. ServerEnvironments : Cập nhật CurrentReleaseId, HealthStatus = Healthy, LastDeployedAt
@@ -482,7 +482,7 @@ public class ReleaseCostingService : IReleaseCostingService
     }
 
     /// <summary>
-    /// TRANSACTION #5c (Phân hệ TV3 — Rollback Khẩn cấp Server về bản ổn định trước đó trên 5 BẢNG — BR-12):
+    /// TRANSACTION #5c (Phân hệ TV4 — Rollback Khẩn cấp Server về bản ổn định trước đó trên 5 BẢNG — BR-12):
     ///   1. ReleasePackages    : Đánh dấu bản lỗi -> RolledBack; khôi phục bản cũ -> ProductionLive / StagingDeployed
     ///   2. ServerEnvironments : Đưa CurrentReleaseId quay về bản ổn định cũ, đánh dấu HealthStatus = RolledBack
     ///   3. WorkItems          : Tự động mở lại toàn bộ Task thuộc bản lỗi từ Released -> QAVerify & gỡ ReleaseId để Dev sửa vá

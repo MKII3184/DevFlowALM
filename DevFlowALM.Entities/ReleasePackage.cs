@@ -5,7 +5,7 @@ using DevFlowALM.Entities.Enums;
 namespace DevFlowALM.Entities;
 
 /// <summary>
-/// Thực thể Gói Phát hành Phần mềm (bảng ReleasePackages — Phân hệ Thành viên 3).
+/// Thực thể Gói Phát hành Phần mềm (bảng ReleasePackages — Phân hệ Thành viên 4).
 /// Gom nhiều WorkItem đã đạt trạng thái Done thành một phiên bản định danh (VD: v1.0.0, v1.1.0),
 /// tự động tổng hợp ReleaseNotes và đi qua quy trình Deploy Staging -> Production (BR-11).
 /// </summary>

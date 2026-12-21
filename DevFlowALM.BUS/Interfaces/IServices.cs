@@ -5,7 +5,7 @@ using DevFlowALM.Entities.Enums;
 namespace DevFlowALM.BUS.Interfaces;
 
 // ============================================================================
-// TẬP HỢP INTERFACE TẦNG NGHIỆP VỤ (BUS / BLL) — CHIA ĐỀU CHO 3 THÀNH VIÊN
+// TẬP HỢP INTERFACE TẦNG NGHIỆP VỤ (BUS / BLL) — CHIA ĐỀU CHO 4 THÀNH VIÊN
 // Tầng GUI chỉ phụ thuộc vào 3 Interface này (thông qua Dependency Injection),
 // hoàn toàn tách biệt khỏi cách cài đặt chi tiết và tầng DAL/MySQL.
 // ============================================================================
@@ -70,7 +70,8 @@ public interface ISprintExecutionService
 }
 
 /// <summary>
-/// Phân hệ Thành viên 3: Tính chi phí Worklog (Transaction #4), Đóng gói Release (Transaction #5a),
+/// Phân hệ Thành viên 3 (Worklog Costing & Dashboard KPI) & Thành viên 4 (Release, Deploy Quality Gate & Rollback):
+/// Tính chi phí Worklog (Transaction #4), Đóng gói Release (Transaction #5a),
 /// Triển khai Server Quality Gate & Rollback Khẩn cấp (Transactions #5b/5c) + Dashboard KPI
 /// </summary>
 public interface IReleaseCostingService

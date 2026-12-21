@@ -3,7 +3,7 @@ using DevFlowALM.GUI.Helpers;
 namespace DevFlowALM.GUI.Controls;
 
 /// <summary>
-/// Phần Designer chuẩn WinForms của UserControl Phân hệ Thành viên 3 (UcReleaseAndCosting).
+/// Phần Designer chuẩn WinForms của UserControl Phân hệ Thành viên 3 (Worklog) & Thành viên 4 (Release/Deploy).
 /// Tách riêng InitializeComponent() & Dispose() theo đúng chuẩn WinForms Visual Studio.
 /// </summary>
 partial class UcReleaseAndCosting

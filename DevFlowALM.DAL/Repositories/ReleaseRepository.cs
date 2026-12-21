@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DevFlowALM.DAL.Repositories;
 
 /// <summary>
-/// Repository quản lý 3 bảng hạ tầng phát hành: ServerEnvironments, ReleasePackages, DeploymentRecords (Phân hệ TV3)
+/// Repository quản lý 3 bảng hạ tầng phát hành: ServerEnvironments, ReleasePackages, DeploymentRecords (Phân hệ TV4)
 /// </summary>
 public class ReleaseRepository : IReleaseRepository
 {

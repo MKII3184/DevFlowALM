@@ -1,7 +1,7 @@
 # 01. Tài liệu Yêu cầu Nghiệp vụ (BRD) & Đặc tả Quy trình — DevFlow ALM
 
 > **Tên hệ thống:** **DevFlow ALM** — *Agile/Scrum Software Project, Developer Capacity & Release Deployment Manager*  
-> **Đối tượng triển khai:** Nhóm 3 thành viên — Đồ án Lập trình Nâng cao C# (.NET 10 WinForms + EF Core + MySQL + DI + Async + Transaction)  
+> **Đối tượng triển khai:** Nhóm 4 thành viên — Đồ án Lập trình Nâng cao C# (.NET 10 WinForms + EF Core + MySQL + DI + Async + Transaction)  
 > **Phiên bản tài liệu:** 1.0  
 
 ---
@@ -41,7 +41,7 @@ Xây dựng ứng dụng desktop quản trị tập trung **DevFlow ALM** nhằm
 | **Project Manager (PM)** | Khởi tạo dự án, phê duyệt ngân sách, quản lý nhân sự Developer, tạo và ưu tiên hóa Product Backlog, theo dõi KPI ngân sách. | Phân hệ 1 (Project & Backlog), Dashboard KPI |
 | **Scrum Master / Tech Lead** | Lập kế hoạch Sprint, cấu hình quỹ giờ (`MaxCapacityHours`) cho từng Dev, gán Backlog vào Sprint (chống quá tải), đóng Sprint và thực hiện Rollover. | Phân hệ 2 (Sprint Planning, Capacity & Kanban) |
 | **Developer / QA Engineer** | Cập nhật tiến độ công việc theo quy trình Kanban (`Todo → InProgress → CodeReview → QAVerify → Done`), ghi nhận nhật ký giờ công (`WorkLog`). | Phân hệ 2 (Kanban), Phân hệ 3 (Worklog Costing) |
-| **DevOps / Release Engineer** | Đóng gói các hạng mục đã `Done` thành `ReleasePackage`, triển khai lên `DEV`/`STAGING`/`PRODUCTION`, kích hoạt Rollback khẩn cấp khi có sự cố. | Phân hệ 3 (Release & Server Deployment) |
+| **DevOps / Release Engineer** | Đóng gói các hạng mục đã `Done` thành `ReleasePackage`, triển khai lên `DEV`/`STAGING`/`PRODUCTION`, kích hoạt Rollback khẩn cấp khi có sự cố. | Phân hệ 4 (Release & Server Deployment) |
 
 ---
 

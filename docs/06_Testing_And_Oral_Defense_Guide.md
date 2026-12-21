@@ -1,4 +1,4 @@
-# 06. Kịch bản Kiểm thử (Test Plan) & Cẩm nang Bảo vệ Vấn đáp 1-1 cho 3 Thành viên
+# 06. Kịch bản Kiểm thử (Test Plan) & Cẩm nang Bảo vệ Vấn đáp 1-1 cho 4 Thành viên
 
 ---
 
@@ -15,14 +15,14 @@
 | **TC-07** | TV2 | **Sprint Close & Rollover Transaction:** Đóng Sprint `Active` có 1 Task `Done` và 1 Task `InProgress`, chọn Rollover sang Sprint kế tiếp | Sprint cũ sang `Closed`; Task `Done` ở lại Sprint cũ; Task `InProgress` tự động chuyển `SprintId` sang Sprint mới và cộng `AllocatedHours` tại Sprint mới + ghi `WorkItemHistory`. |
 | **TC-08** | TV3 | **Negative Transaction (Budget Ceiling):** Ghi Worklog có `Hours × HourlyRate` vượt `TotalBudget` còn lại | Ném `InvalidOperationException` vượt ngân sách & `Rollback`; `SpentBudget` và bảng `WorkLogs` không bị thay đổi. |
 | **TC-09** | TV3 | **Positive Transaction (Worklog 5 bảng):** Ghi `5h` cho Dev giá `250.000/h` trên Task đang `Todo` | Lưu `WorkLog` (`1.250.000` VNĐ), `WorkItem.ActualHours += 5`, tự chuyển Task `Todo → InProgress`, `SprintAllocation.LoggedHours += 5`, `Project.SpentBudget += 1.250.000`. |
-| **TC-10** | TV3 | **Release Packaging + Quality Gate Block:** Đóng gói Task `Done` thành `v2.0.0`, thử Deploy thẳng lên `PRODUCTION` khi chưa qua `STAGING` | Đóng gói thành công (`Status = Released`, tự sinh `ReleaseNotes`). Lệnh Deploy thẳng `PRODUCTION` bị **chặn bởi Quality Gate BR-11**. |
-| **TC-11** | TV3 | **Deploy Staging → Deploy Production → Emergency Rollback:** Deploy `v2.0.0` lên `STAGING` (OK) → `PRODUCTION` (OK) → Bấm Rollback trên `PRODUCTION` | `PRODUCTION` khôi phục `CurrentReleaseId` về bản trước (`v1.0.0`), `v2.0.0` chuyển thành `RolledBack`, các `WorkItem` của `v2.0.0` tự động mở lại trạng thái `QAVerify` kèm `WorkItemHistory`, ghi `DeploymentRecord (Rollback)`. |
+| **TC-10** | TV4 | **Release Packaging + Quality Gate Block:** Đóng gói Task `Done` thành `v2.0.0`, thử Deploy thẳng lên `PRODUCTION` khi chưa qua `STAGING` | Đóng gói thành công (`Status = Released`, tự sinh `ReleaseNotes`). Lệnh Deploy thẳng `PRODUCTION` bị **chặn bởi Quality Gate BR-11**. |
+| **TC-11** | TV4 | **Deploy Staging → Deploy Production → Emergency Rollback:** Deploy `v2.0.0` lên `STAGING` (OK) → `PRODUCTION` (OK) → Bấm Rollback trên `PRODUCTION` | `PRODUCTION` khôi phục `CurrentReleaseId` về bản trước (`v1.0.0`), `v2.0.0` chuyển thành `RolledBack`, các `WorkItem` của `v2.0.0` tự động mở lại trạng thái `QAVerify` kèm `WorkItemHistory`, ghi `DeploymentRecord (Rollback)`. |
 
 ---
 
 ## 2. Cẩm nang Hỏi – Đáp Vấn đáp 1-1 với Giảng viên (22/12 – 24/12)
 
-### Câu hỏi chung cho CẢ 3 Thành viên
+### Câu hỏi chung cho CẢ 4 Thành viên
 1. **Hỏi: Mô hình Three-Layer và Dependency Injection trong bài em triển khai thế nào?**
    - **Đáp:** Nhóm em tách 4 project: `GUI`, `BUS`, `DAL`, `Entities`. Thậm chí `GUI` không hề tham chiếu `DAL` hay `EF Core` nên không thể gọi `DbContext`. Trong `Program.cs`, em dùng `ServiceCollection` đăng ký `AddDevFlowApplication(connStr)` và các `UserControl`/`MainForm`. Khi `MainForm` khởi tạo, DI Container tự động tiêm các Interface `IProjectBacklogService`, `ISprintExecutionService`, `IReleaseCostingService` vào Constructor.
 2. **Hỏi: Tại sao ở DAL lại dùng `IUnitOfWorkFactory` với `IServiceScopeFactory` mà không tiêm thẳng `DbContext` vào `MainForm`?**
@@ -37,9 +37,12 @@
 - **Thành viên 2 (`UcSprintAndKanban` + `SprintExecutionService`):**
   - *Thuộc tính/Sự kiện cần nắm:* `CheckedListBox.ItemCheck` kết hợp `BeginInvoke` (giải thích: sự kiện `ItemCheck` xảy ra *trước* khi trạng thái tick thay đổi nên dùng `BeginInvoke` hoặc tự cộng/trừ `e.NewValue` để tính tổng giờ chính xác tức thì), `ProgressBar.Value` (kẹp trong `0..100`), `CellFormatting` tô màu cảnh báo quá tải Capacity.
   - *Giải thích Transaction:* `AssignBacklogItemsToSprintAsync` khóa chặt tính nguyên tử: hoặc cả lô Task thỏa Capacity đều vào Sprint, hoặc vượt 1 giờ cũng `RollbackAsync()` toàn bộ. `CloseSprintWithRolloverAsync` đảm bảo không mất task chưa xong khi đóng Sprint.
-- **Thành viên 3 (`UcReleaseAndCosting` + `UcDashboardOverview` + `ReleaseCostingService`):**
-  - *Thuộc tính/Sự kiện cần nắm:* `NumericUpDown.ValueChanged` tính trước chi phí realtime, `FlowLayoutPanel` sinh thẻ Server động bằng mã C#, thuộc tính `Button.Tag` lưu `EnvironmentStatusDto` để 1 hàm xử lý `Click` chung biết người dùng vừa bấm Deploy/Rollback trên thẻ Server nào!
-  - *Giải thích Transaction:* `LogWorkAndBurnBudgetAsync` đồng bộ 5 bảng (đảm bảo tổng `SpentBudget` luôn khớp từng đồng với bảng `WorkLogs`), và `RollbackEnvironmentAsync` khôi phục đồng bộ Server + trạng thái Release + mở lại WorkItem về QA chỉ trong 1 giao dịch nguyên tử.
+- **Thành viên 3 (`UcReleaseAndCosting` [Sub-tab 2: Worklog] + `UcDashboardOverview` + `ReleaseCostingService` [Costing & Dashboard]):**
+  - *Thuộc tính/Sự kiện cần nắm:* `NumericUpDown.ValueChanged` + `ComboBox.SelectedIndexChanged` tính trước chi phí realtime, `DataGridView.DefaultCellStyle.Format = "N0"`, `ProgressBar.Value` kẹp `Math.Clamp(0, 100)` trên Dashboard KPI và hàm LINQ tổng hợp `GetDashboardOverviewAsync`.
+  - *Giải thích Transaction:* `LogWorkAndBurnBudgetAsync` đồng bộ **5 bảng** (`WorkLogs`, `WorkItems`, `WorkItemHistories`, `SprintAllocations`, `Projects`), khóa đơn giá giờ công tại thời điểm chấm công, tự động chuyển `Todo → InProgress` (`BR-09`) và `Rollback` toàn bộ nếu vượt trần ngân sách (`BR-08`).
+- **Thành viên 4 (`UcReleaseAndCosting` [Sub-tab 1: Release & Deploy] + `ReleaseCostingService` [Release & DevOps]):**
+  - *Thuộc tính/Sự kiện cần nắm:* `CheckedListBox` (`CheckOnClick = true`) đóng gói các Task `Done`, `FlowLayoutPanel` sinh thẻ Server động bằng mã C# (nhớ gọi `Dispose()` thẻ cũ chống rò GDI Handle), thuộc tính `Button.Tag = env` giúp 1 hàm `BtnCardDeploy_Click` / `BtnCardRollback_Click` biết chính xác người dùng bấm vào Server nào!
+  - *Giải thích Transaction:* `CreateReleasePackageAsync` (3 bảng, `BR-10`), `DeployReleaseAsync` (3 bảng, kiểm tra cổng chất lượng Staging-trước-Production `BR-11` & Hotfix Bypass), và `RollbackEnvironmentAsync` (**5 bảng**, `BR-12`: khôi phục Server về bản cũ, đánh dấu bản lỗi `RolledBack`, mở lại Task lỗi về `QAVerify` kèm Audit Trail).
 
 ---
 

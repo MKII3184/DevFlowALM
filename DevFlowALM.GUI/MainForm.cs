@@ -240,16 +240,16 @@ public partial class MainForm : Form
         _ucSprintKanban.Dock = DockStyle.Fill;
         _ucReleaseCosting.Dock = DockStyle.Fill;
 
-        var tab0 = new TabPage("Dashboard Tổng quan (KPI)");
+        var tab0 = new TabPage("Dashboard KPI (TV3)");
         tab0.Controls.Add(_ucDashboard);
 
-        var tab1 = new TabPage("Phân hệ 1: Dự án, Nhân sự & Backlog (TV1)");
+        var tab1 = new TabPage("1. Dự án, Nhân sự & Backlog (TV1)");
         tab1.Controls.Add(_ucProjectBacklog);
 
-        var tab2 = new TabPage("Phân hệ 2: Lập Sprint, Capacity & Kanban (TV2)");
+        var tab2 = new TabPage("2. Sprint, Capacity & Kanban (TV2)");
         tab2.Controls.Add(_ucSprintKanban);
 
-        var tab3 = new TabPage("Phân hệ 3: Worklog, Release & Deploy Server (TV3)");
+        var tab3 = new TabPage("3. Worklog (TV3) & Release (TV4)");
         tab3.Controls.Add(_ucReleaseCosting);
 
         _tabMain.TabPages.AddRange(new[] { tab0, tab1, tab2, tab3 });
@@ -273,7 +273,7 @@ public partial class MainForm : Form
     /// <summary>
     /// Kết nối sự kiện Callback bất đồng bộ từ các UserControl con ngược lên MainForm:
     ///   - Khi TV1 tạo Dự án mới (Bootstrap) -> MainForm nạp lại ComboBox Dự án và chuyển sang dự án mới
-    ///   - Khi TV1/TV2/TV3 thay đổi dữ liệu (WorkLog, Deploy, Rollback...) -> cập nhật ngay thanh Ngân sách & Badge PROD trên Header
+    ///   - Khi TV1/TV2/TV3/TV4 thay đổi dữ liệu (WorkLog, Deploy, Rollback...) -> cập nhật ngay thanh Ngân sách & Badge PROD trên Header
     /// </summary>
     private void WireCallbacks()
     {
