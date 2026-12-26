@@ -118,27 +118,28 @@ public partial class UcProjectBacklog : UserControl
         ResetProjectForm();
     }
 
-    private async void BtnPrjAdd_Click(object? sender, EventArgs e)
-    {
-        if (_service == null) return;
-        await UiTheme.RunAsync(this, btnPrjAdd, async () =>
-        {
-            var created = await _service.CreateProjectAsync(new Project
-            {
-                ProjectCode = txtPrjCode.Text,
-                ProjectName = txtPrjName.Text,
-                ClientName = txtPrjClient.Text,
-                TotalBudget = numPrjBudget.Value
-            }, chkSampleTask.Checked);
-
-            MessageBox.Show($"Đã tạo dự án '{created.ProjectCode}'!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            if (OnProjectsChangedAsync != null) await OnProjectsChangedAsync(created.ProjectId);
-        });
-    }
-
     private async void BtnPrjSave_Click(object? sender, EventArgs e)
     {
-        if (_service == null || !_selectedProjectId.HasValue) return;
+        if (_service == null) return;
+        // Chưa chọn dòng -> Tạo mới (Tx #1); đang chọn dòng -> Lưu sửa
+        if (!_selectedProjectId.HasValue)
+        {
+            await UiTheme.RunAsync(this, btnPrjSave, async () =>
+            {
+                var created = await _service.CreateProjectAsync(new Project
+                {
+                    ProjectCode = txtPrjCode.Text,
+                    ProjectName = txtPrjName.Text,
+                    ClientName = txtPrjClient.Text,
+                    TotalBudget = numPrjBudget.Value
+                }, chkSampleTask.Checked);
+
+                MessageBox.Show($"Đã tạo dự án '{created.ProjectCode}'!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                if (OnProjectsChangedAsync != null) await OnProjectsChangedAsync(created.ProjectId);
+            });
+            return;
+        }
+
         int id = _selectedProjectId.Value;
         await UiTheme.RunAsync(this, btnPrjSave, async () =>
         {
@@ -204,40 +205,26 @@ public partial class UcProjectBacklog : UserControl
         ResetTaskForm();
     }
 
-    private async void BtnTaskAdd_Click(object? sender, EventArgs e)
-    {
-        if (_service == null) return;
-        await UiTheme.RunAsync(this, btnTaskAdd, async () =>
-        {
-            await _service.CreateWorkItemAsync(new WorkItem
-            {
-                ProjectId = _projectId,
-                ItemKey = txtTaskKey.Text,
-                Title = txtTaskTitle.Text,
-                ItemType = (WorkItemType)cboTaskType.SelectedItem!,
-                Priority = (PriorityLevel)cboTaskPriority.SelectedItem!,
-                EstimatedHours = numTaskHours.Value
-            });
-            await LoadBacklogAsync();
-            if (OnDataChangedAsync != null) await OnDataChangedAsync();
-        });
-    }
-
     private async void BtnTaskSave_Click(object? sender, EventArgs e)
     {
-        if (_service == null || !_selectedTaskId.HasValue) return;
+        if (_service == null) return;
         await UiTheme.RunAsync(this, btnTaskSave, async () =>
         {
-            await _service.UpdateWorkItemAsync(new WorkItem
+            var item = new WorkItem
             {
-                WorkItemId = _selectedTaskId.Value,
+                WorkItemId = _selectedTaskId ?? 0,
                 ProjectId = _projectId,
                 ItemKey = txtTaskKey.Text,
                 Title = txtTaskTitle.Text,
                 ItemType = (WorkItemType)cboTaskType.SelectedItem!,
                 Priority = (PriorityLevel)cboTaskPriority.SelectedItem!,
                 EstimatedHours = numTaskHours.Value
-            });
+            };
+            if (!_selectedTaskId.HasValue)
+                await _service.CreateWorkItemAsync(item);
+            else
+                await _service.UpdateWorkItemAsync(item);
+
             await LoadBacklogAsync();
             if (OnDataChangedAsync != null) await OnDataChangedAsync();
         });

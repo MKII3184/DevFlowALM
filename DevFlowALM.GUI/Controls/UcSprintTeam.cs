@@ -95,39 +95,26 @@ public partial class UcSprintTeam : UserControl
         ResetDevForm();
     }
 
-    private async void BtnDevAdd_Click(object? sender, EventArgs e)
-    {
-        if (_service == null) return;
-        await UiTheme.RunAsync(this, btnDevAdd, async () =>
-        {
-            await _service.CreateDeveloperAsync(new Developer
-            {
-                EmployeeCode = txtEmpCode.Text,
-                FullName = txtDevName.Text,
-                RoleTitle = (DevRole)cboDevRole.SelectedItem!,
-                HourlyRate = numRate.Value,
-                CapacityHours = numCap.Value
-            });
-            await LoadDataAsync(_projectId);
-            if (OnDataChangedAsync != null) await OnDataChangedAsync();
-        });
-    }
-
     private async void BtnDevSave_Click(object? sender, EventArgs e)
     {
-        if (_service == null || !_selectedDevId.HasValue) return;
+        if (_service == null) return;
         await UiTheme.RunAsync(this, btnDevSave, async () =>
         {
-            await _service.UpdateDeveloperAsync(new Developer
+            var dev = new Developer
             {
-                DeveloperId = _selectedDevId.Value,
+                DeveloperId = _selectedDevId ?? 0,
                 EmployeeCode = txtEmpCode.Text,
                 FullName = txtDevName.Text,
                 RoleTitle = (DevRole)cboDevRole.SelectedItem!,
                 HourlyRate = numRate.Value,
                 CapacityHours = numCap.Value,
                 IsActive = _selectedDevActive
-            });
+            };
+            if (!_selectedDevId.HasValue)
+                await _service.CreateDeveloperAsync(dev);
+            else
+                await _service.UpdateDeveloperAsync(dev);
+
             await LoadDataAsync(_projectId);
             if (OnDataChangedAsync != null) await OnDataChangedAsync();
         });
