@@ -6,21 +6,18 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DevFlowALM.BUS.DependencyInjection;
 
 /// <summary>
-/// Điểm nối Dependency Injection duy nhất mà tầng GUI (Program.cs) cần gọi.
-/// Thiết kế này giấu kín tầng DAL khỏi tầng GUI — đảm bảo tuân thủ nghiêm ngặt
-/// kiến trúc 3 tầng: GUI -> BUS -> DAL -> MySQL.
+/// Điểm nối DI duy nhất cho tầng GUI: đăng ký tầng DAL + đúng 4 Service tương ứng 4 thành viên.
 /// </summary>
 public static class BusServiceCollectionExtensions
 {
     public static IServiceCollection AddDevFlowApplication(this IServiceCollection services, string connectionString)
     {
-        // Bước 1: Đăng ký toàn bộ tầng DAL (DevFlowDbContext Scoped, 6 Repositories, UnitOfWork & Factory)
         services.AddDevFlowDal(connectionString);
 
-        // Bước 2: Đăng ký 3 Business Services với vòng đời Transient (không giữ state DB giữa các lời gọi)
-        services.AddTransient<IProjectBacklogService, ProjectBacklogService>();   // Thành viên 1
-        services.AddTransient<ISprintExecutionService, SprintExecutionService>(); // Thành viên 2
-        services.AddTransient<IReleaseCostingService, ReleaseCostingService>();   // Thành viên 3 (Costing/Dashboard) & Thành viên 4 (Release/Deploy)
+        services.AddTransient<IProjectBacklogService, ProjectBacklogService>(); // TV1
+        services.AddTransient<ISprintTeamService, SprintTeamService>();         // TV2
+        services.AddTransient<ITaskBoardService, TaskBoardService>();           // TV3
+        services.AddTransient<IReleaseReportService, ReleaseReportService>();   // TV4
 
         return services;
     }

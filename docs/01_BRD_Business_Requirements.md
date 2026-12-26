@@ -1,3 +1,5 @@
+> **Lưu ý:** Tài liệu này mô tả bản đầy đủ **v1-full (10 bảng)** — xem mã nguồn cũ bằng `git checkout v1-full`. Bản **Lite v2 (6 bảng / 4 tab / 4 thành viên)** hiện tại xem tại [`README.md`](../README.md).
+
 # 01. Tài liệu Yêu cầu Nghiệp vụ (BRD) & Đặc tả Quy trình — DevFlow ALM
 
 > **Tên hệ thống:** **DevFlow ALM** — *Agile/Scrum Software Project, Developer Capacity & Release Deployment Manager*  

@@ -1,3 +1,5 @@
+> **Lưu ý:** Tài liệu này mô tả bản đầy đủ **v1-full (10 bảng)** — xem mã nguồn cũ bằng `git checkout v1-full`. Bản **Lite v2 (6 bảng / 4 tab / 4 thành viên)** hiện tại xem tại [`README.md`](../README.md).
+
 # 03. Đặc tả Giao diện WinForms, Thuộc tính Điều khiển & Cơ chế Xử lý Sự kiện
 
 > Tài liệu này đặc tả chi tiết cấu trúc màn hình, **thuộc tính cốt lõi (Properties)** và **cơ chế sự kiện (Events)** của các điều khiển WinForms trong `DevFlowALM.GUI` — phục vụ đồng bộ thiết kế UI và ôn tập bảo vệ vấn đáp 1-1.

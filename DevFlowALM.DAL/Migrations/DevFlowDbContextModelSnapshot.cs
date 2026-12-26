@@ -19,65 +19,14 @@ namespace DevFlowALM.DAL.Migrations
                 .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
-            modelBuilder.Entity("DevFlowALM.Entities.DeploymentRecord", b =>
-                {
-                    b.Property<int>("DeploymentId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    b.Property<int>("ActionType")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("DeployedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<string>("DeployedBy")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<string>("DeploymentLog")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("varchar(1000)");
-
-                    b.Property<int>("EnvironmentId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("PreviousReleaseId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ReleaseId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ResultStatus")
-                        .HasColumnType("int");
-
-                    b.HasKey("DeploymentId");
-
-                    b.HasIndex("EnvironmentId");
-
-                    b.HasIndex("PreviousReleaseId");
-
-                    b.HasIndex("ReleaseId");
-
-                    b.ToTable("DeploymentRecords");
-                });
-
             modelBuilder.Entity("DevFlowALM.Entities.Developer", b =>
                 {
                     b.Property<int>("DeveloperId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    b.Property<decimal>("DefaultSprintCapacityHours")
-                        .HasPrecision(8, 2)
+                    b.Property<decimal>("CapacityHours")
                         .HasColumnType("decimal(8,2)");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("varchar(120)");
 
                     b.Property<string>("EmployeeCode")
                         .IsRequired()
@@ -90,7 +39,6 @@ namespace DevFlowALM.DAL.Migrations
                         .HasColumnType("varchar(100)");
 
                     b.Property<decimal>("HourlyRate")
-                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<bool>("IsActive")
@@ -98,11 +46,6 @@ namespace DevFlowALM.DAL.Migrations
 
                     b.Property<int>("RoleTitle")
                         .HasColumnType("int");
-
-                    b.Property<string>("SkillStack")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
 
                     b.HasKey("DeveloperId");
 
@@ -123,14 +66,6 @@ namespace DevFlowALM.DAL.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("varchar(120)");
 
-                    b.Property<decimal>("LoggedHours")
-                        .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)");
-
-                    b.Property<decimal>("PlannedHours")
-                        .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)");
-
                     b.Property<string>("ProjectCode")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -142,20 +77,12 @@ namespace DevFlowALM.DAL.Migrations
                         .HasColumnType("varchar(150)");
 
                     b.Property<decimal>("SpentBudget")
-                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("StartDate")
-                        .HasColumnType("datetime(6)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("TargetEndDate")
-                        .HasColumnType("datetime(6)");
-
                     b.Property<decimal>("TotalBudget")
-                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("ProjectId");
@@ -166,18 +93,16 @@ namespace DevFlowALM.DAL.Migrations
                     b.ToTable("Projects");
                 });
 
-            modelBuilder.Entity("DevFlowALM.Entities.ReleasePackage", b =>
+            modelBuilder.Entity("DevFlowALM.Entities.Release", b =>
                 {
                     b.Property<int>("ReleaseId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    b.Property<string>("BuildNumber")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("varchar(50)");
-
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("DeployedAt")
                         .HasColumnType("datetime(6)");
 
                     b.Property<int>("ProjectId")
@@ -185,74 +110,28 @@ namespace DevFlowALM.DAL.Migrations
 
                     b.Property<string>("ReleaseNotes")
                         .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("varchar(1000)");
-
-                    b.Property<string>("ReleaseTitle")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("varchar(150)");
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
                     b.Property<string>("VersionTag")
                         .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("varchar(40)");
+                        .HasMaxLength(25)
+                        .HasColumnType("varchar(25)");
 
                     b.HasKey("ReleaseId");
 
                     b.HasIndex("ProjectId", "VersionTag")
                         .IsUnique();
 
-                    b.ToTable("ReleasePackages");
-                });
-
-            modelBuilder.Entity("DevFlowALM.Entities.ServerEnvironment", b =>
-                {
-                    b.Property<int>("EnvironmentId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    b.Property<int?>("CurrentReleaseId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("EnvCode")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("varchar(30)");
-
-                    b.Property<string>("EnvName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<int>("HealthStatus")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("LastDeployedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<int>("ProjectId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ServerUrl")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
-
-                    b.Property<int>("Tier")
-                        .HasColumnType("int");
-
-                    b.HasKey("EnvironmentId");
-
-                    b.HasIndex("CurrentReleaseId");
-
-                    b.HasIndex("ProjectId", "EnvCode")
-                        .IsUnique();
-
-                    b.ToTable("ServerEnvironments");
+                    b.ToTable("Releases");
                 });
 
             modelBuilder.Entity("DevFlowALM.Entities.Sprint", b =>
@@ -269,13 +148,8 @@ namespace DevFlowALM.DAL.Migrations
 
                     b.Property<string>("SprintCode")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("varchar(30)");
-
-                    b.Property<string>("SprintGoal")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("varchar(300)");
+                        .HasMaxLength(25)
+                        .HasColumnType("varchar(25)");
 
                     b.Property<string>("SprintName")
                         .IsRequired()
@@ -298,40 +172,6 @@ namespace DevFlowALM.DAL.Migrations
                     b.ToTable("Sprints");
                 });
 
-            modelBuilder.Entity("DevFlowALM.Entities.SprintAllocation", b =>
-                {
-                    b.Property<int>("SprintAllocationId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("AllocatedHours")
-                        .HasPrecision(8, 2)
-                        .HasColumnType("decimal(8,2)");
-
-                    b.Property<int>("DeveloperId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("LoggedHours")
-                        .HasPrecision(8, 2)
-                        .HasColumnType("decimal(8,2)");
-
-                    b.Property<decimal>("MaxCapacityHours")
-                        .HasPrecision(8, 2)
-                        .HasColumnType("decimal(8,2)");
-
-                    b.Property<int>("SprintId")
-                        .HasColumnType("int");
-
-                    b.HasKey("SprintAllocationId");
-
-                    b.HasIndex("DeveloperId");
-
-                    b.HasIndex("SprintId", "DeveloperId")
-                        .IsUnique();
-
-                    b.ToTable("SprintAllocations");
-                });
-
             modelBuilder.Entity("DevFlowALM.Entities.WorkItem", b =>
                 {
                     b.Property<int>("WorkItemId")
@@ -339,22 +179,12 @@ namespace DevFlowALM.DAL.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("ActualHours")
-                        .HasPrecision(8, 2)
                         .HasColumnType("decimal(8,2)");
 
                     b.Property<int?>("AssigneeId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("varchar(1000)");
-
                     b.Property<decimal>("EstimatedHours")
-                        .HasPrecision(8, 2)
                         .HasColumnType("decimal(8,2)");
 
                     b.Property<string>("ItemKey")
@@ -380,9 +210,6 @@ namespace DevFlowALM.DAL.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
-                    b.Property<int>("StoryPoints")
-                        .HasColumnType("int");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -404,41 +231,6 @@ namespace DevFlowALM.DAL.Migrations
                     b.ToTable("WorkItems");
                 });
 
-            modelBuilder.Entity("DevFlowALM.Entities.WorkItemHistory", b =>
-                {
-                    b.Property<int>("HistoryId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("ChangedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<string>("ChangedBy")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<int>("NewStatus")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Note")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("varchar(300)");
-
-                    b.Property<int>("OldStatus")
-                        .HasColumnType("int");
-
-                    b.Property<int>("WorkItemId")
-                        .HasColumnType("int");
-
-                    b.HasKey("HistoryId");
-
-                    b.HasIndex("WorkItemId");
-
-                    b.ToTable("WorkItemHistories");
-                });
-
             modelBuilder.Entity("DevFlowALM.Entities.WorkLog", b =>
                 {
                     b.Property<int>("WorkLogId")
@@ -446,29 +238,24 @@ namespace DevFlowALM.DAL.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("CostAmount")
-                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("DeveloperId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("HoursSpent")
-                        .HasPrecision(6, 2)
                         .HasColumnType("decimal(6,2)");
 
-                    b.Property<bool>("IsApproved")
-                        .HasColumnType("tinyint(1)");
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("varchar(250)");
 
                     b.Property<DateTime>("WorkDate")
                         .HasColumnType("datetime(6)");
 
                     b.Property<int>("WorkItemId")
                         .HasColumnType("int");
-
-                    b.Property<string>("WorkNote")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("varchar(300)");
 
                     b.HasKey("WorkLogId");
 
@@ -479,57 +266,13 @@ namespace DevFlowALM.DAL.Migrations
                     b.ToTable("WorkLogs");
                 });
 
-            modelBuilder.Entity("DevFlowALM.Entities.DeploymentRecord", b =>
-                {
-                    b.HasOne("DevFlowALM.Entities.ServerEnvironment", "Environment")
-                        .WithMany("DeploymentRecords")
-                        .HasForeignKey("EnvironmentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("DevFlowALM.Entities.ReleasePackage", "PreviousRelease")
-                        .WithMany()
-                        .HasForeignKey("PreviousReleaseId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("DevFlowALM.Entities.ReleasePackage", "Release")
-                        .WithMany("DeploymentRecords")
-                        .HasForeignKey("ReleaseId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Environment");
-
-                    b.Navigation("PreviousRelease");
-
-                    b.Navigation("Release");
-                });
-
-            modelBuilder.Entity("DevFlowALM.Entities.ReleasePackage", b =>
+            modelBuilder.Entity("DevFlowALM.Entities.Release", b =>
                 {
                     b.HasOne("DevFlowALM.Entities.Project", "Project")
-                        .WithMany("ReleasePackages")
+                        .WithMany("Releases")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Project");
-                });
-
-            modelBuilder.Entity("DevFlowALM.Entities.ServerEnvironment", b =>
-                {
-                    b.HasOne("DevFlowALM.Entities.ReleasePackage", "CurrentRelease")
-                        .WithMany()
-                        .HasForeignKey("CurrentReleaseId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("DevFlowALM.Entities.Project", "Project")
-                        .WithMany("ServerEnvironments")
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("CurrentRelease");
 
                     b.Navigation("Project");
                 });
@@ -545,25 +288,6 @@ namespace DevFlowALM.DAL.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("DevFlowALM.Entities.SprintAllocation", b =>
-                {
-                    b.HasOne("DevFlowALM.Entities.Developer", "Developer")
-                        .WithMany("SprintAllocations")
-                        .HasForeignKey("DeveloperId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("DevFlowALM.Entities.Sprint", "Sprint")
-                        .WithMany("SprintAllocations")
-                        .HasForeignKey("SprintId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Developer");
-
-                    b.Navigation("Sprint");
-                });
-
             modelBuilder.Entity("DevFlowALM.Entities.WorkItem", b =>
                 {
                     b.HasOne("DevFlowALM.Entities.Developer", "Assignee")
@@ -577,7 +301,7 @@ namespace DevFlowALM.DAL.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DevFlowALM.Entities.ReleasePackage", "Release")
+                    b.HasOne("DevFlowALM.Entities.Release", "Release")
                         .WithMany("WorkItems")
                         .HasForeignKey("ReleaseId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -594,17 +318,6 @@ namespace DevFlowALM.DAL.Migrations
                     b.Navigation("Release");
 
                     b.Navigation("Sprint");
-                });
-
-            modelBuilder.Entity("DevFlowALM.Entities.WorkItemHistory", b =>
-                {
-                    b.HasOne("DevFlowALM.Entities.WorkItem", "WorkItem")
-                        .WithMany("Histories")
-                        .HasForeignKey("WorkItemId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("WorkItem");
                 });
 
             modelBuilder.Entity("DevFlowALM.Entities.WorkLog", b =>
@@ -630,45 +343,30 @@ namespace DevFlowALM.DAL.Migrations
                 {
                     b.Navigation("AssignedWorkItems");
 
-                    b.Navigation("SprintAllocations");
-
                     b.Navigation("WorkLogs");
                 });
 
             modelBuilder.Entity("DevFlowALM.Entities.Project", b =>
                 {
-                    b.Navigation("ReleasePackages");
-
-                    b.Navigation("ServerEnvironments");
+                    b.Navigation("Releases");
 
                     b.Navigation("Sprints");
 
                     b.Navigation("WorkItems");
                 });
 
-            modelBuilder.Entity("DevFlowALM.Entities.ReleasePackage", b =>
+            modelBuilder.Entity("DevFlowALM.Entities.Release", b =>
                 {
-                    b.Navigation("DeploymentRecords");
-
                     b.Navigation("WorkItems");
-                });
-
-            modelBuilder.Entity("DevFlowALM.Entities.ServerEnvironment", b =>
-                {
-                    b.Navigation("DeploymentRecords");
                 });
 
             modelBuilder.Entity("DevFlowALM.Entities.Sprint", b =>
                 {
-                    b.Navigation("SprintAllocations");
-
                     b.Navigation("WorkItems");
                 });
 
             modelBuilder.Entity("DevFlowALM.Entities.WorkItem", b =>
                 {
-                    b.Navigation("Histories");
-
                     b.Navigation("WorkLogs");
                 });
 #pragma warning restore 612, 618

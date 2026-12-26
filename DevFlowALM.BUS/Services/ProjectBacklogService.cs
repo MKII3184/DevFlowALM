@@ -6,21 +6,11 @@ using DevFlowALM.Entities.Enums;
 
 namespace DevFlowALM.BUS.Services;
 
-/// <summary>
-/// Cài đặt tầng Nghiệp vụ (BUS) cho Phân hệ Thành viên 1:
-///   - Quản trị Dự án & Transaction Bootstrap khởi tạo đồng bộ Hạ tầng Server + Backlog nền tảng
-///   - Quản trị Hồ sơ Nhân sự Developer (Role, Đơn giá giờ, Quỹ Capacity)
-///   - Quản trị Product Backlog, Lọc đa tiêu chí bằng LINQ Async & Quy tắc xóa BR-04
-/// </summary>
+/// <summary>TV1 — Quản lý Dự án (Transaction 2 bảng) &amp; Product Backlog (CRUD + Lọc LINQ)</summary>
 public class ProjectBacklogService : IProjectBacklogService
 {
     private readonly IUnitOfWorkFactory _uowFactory;
-
-    // Constructor Dependency Injection: chỉ nhận Factory tạo UnitOfWork, không new cứng DbContext/DAL
-    public ProjectBacklogService(IUnitOfWorkFactory uowFactory)
-    {
-        _uowFactory = uowFactory;
-    }
+    public ProjectBacklogService(IUnitOfWorkFactory uowFactory) => _uowFactory = uowFactory;
 
     public async Task InitializeSystemAsync()
     {
@@ -28,197 +18,84 @@ public class ProjectBacklogService : IProjectBacklogService
         await uow.InitializeDatabaseAsync();
     }
 
-    public async Task<List<ProjectSummaryDto>> GetProjectsAsync()
+    public async Task<List<ProjectDto>> GetProjectsAsync()
     {
         await using var uow = _uowFactory.Create();
-        var projects = await uow.Projects.GetAllWithWorkItemsAsync();
-
-        return projects.Select(MapProjectSummary).ToList();
+        var list = await uow.Projects.GetAllAsync();
+        return list.Select(MapProject).ToList();
     }
 
-    public async Task<ProjectSummaryDto?> GetProjectByIdAsync(int projectId)
+    /// <summary>TRANSACTION #1 (TV1 — 2 bảng): Tạo Dự án + 1 công việc mẫu khởi đầu</summary>
+    public async Task<ProjectDto> CreateProjectAsync(Project project, bool addSampleTask)
     {
-        await using var uow = _uowFactory.Create();
-        var project = await uow.Projects.GetByIdAsync(projectId);
-        return project == null ? null : MapProjectSummary(project);
-    }
-
-    /// <summary>
-    /// TRANSACTION #1 (Phân hệ TV1 — Thao tác nguyên tử trên 4 bảng):
-    ///   1. Projects            : Tạo mới bản ghi dự án
-    ///   2. ServerEnvironments  : Tự động sinh 3 môi trường chuẩn DEV / STAGING / PRODUCTION (BR-03)
-    ///   3. WorkItems           : (Tùy chọn) Sinh 2 hạng mục khởi tạo CI/CD & Thiết kế Kiến trúc
-    ///   4. WorkItemHistories   : Ghi vết lịch sử khởi tạo cho 2 hạng mục trên
-    /// Vì sao cần Transaction?
-    ///   Nếu bước tạo môi trường hoặc starter backlog gặp lỗi, toàn bộ bản ghi Project vừa tạo ở Bước 1
-    ///   sẽ bị ROLLBACK sạch sẽ — không bao giờ sinh ra "dự án mồ côi" bị thiếu Server Environments!
-    /// </summary>
-    public async Task<ProjectSummaryDto> CreateProjectBootstrapAsync(Project project, bool seedStarterBacklog, string actor)
-    {
-        if (project == null) throw new ArgumentNullException(nameof(project));
-
-        // Kiểm tra quy tắc đầu vào BR-02 (tên, mã, ngân sách > 0, ngày kết thúc > ngày bắt đầu)
         ValidateProject(project);
-
         await using var uow = _uowFactory.Create();
-        await uow.BeginTransactionAsync(); // Mở START TRANSACTION trên MySQL
+        await uow.BeginTransactionAsync();
         try
         {
-            // Kiểm tra BR-01: Mã dự án không được trùng lặp
-            if (await uow.Projects.ExistsByCodeAsync(project.ProjectCode))
-            {
-                throw new InvalidOperationException($"Mã dự án '{project.ProjectCode}' đã tồn tại trong hệ thống (BR-01)!");
-            }
+            if (await uow.Projects.ExistsCodeAsync(project.ProjectCode))
+                throw new InvalidOperationException($"Mã dự án '{project.ProjectCode}' đã tồn tại!");
 
-            project.SpentBudget = 0m;
-            project.LoggedHours = 0m;
-
-            // Bảng 1 (Projects): Lưu dự án để lấy ProjectId tự tăng từ MySQL
             await uow.Projects.AddAsync(project);
             await uow.SaveChangesAsync();
 
-            // Tạo tiền tố ngắn gọn cho EnvCode và Starter ItemKey (tránh rỗng nếu user nhập đúng "PRJ-")
-            string codePrefix = project.ProjectCode.Replace("PRJ-", "").Trim().Trim('-').ToUpperInvariant();
-            if (string.IsNullOrEmpty(codePrefix)) codePrefix = $"P{project.ProjectId}";
-            if (codePrefix.Length > 8) codePrefix = codePrefix[..8];
-
-            // Bảng 2 (ServerEnvironments): Tự động tạo 3 môi trường chuẩn DevOps (BR-03)
-            var envs = new List<ServerEnvironment>
+            if (addSampleTask)
             {
-                new()
-                {
-                    ProjectId = project.ProjectId,
-                    EnvCode = $"{codePrefix}-DEV",
-                    EnvName = $"{project.ProjectCode} DEV Environment",
-                    Tier = EnvironmentTier.Development,
-                    ServerUrl = $"https://dev.{codePrefix.ToLowerInvariant()}.internal",
-                    HealthStatus = ServerHealthStatus.Healthy
-                },
-                new()
-                {
-                    ProjectId = project.ProjectId,
-                    EnvCode = $"{codePrefix}-STG",
-                    EnvName = $"{project.ProjectCode} STAGING Environment",
-                    Tier = EnvironmentTier.Staging,
-                    ServerUrl = $"https://stg.{codePrefix.ToLowerInvariant()}.internal",
-                    HealthStatus = ServerHealthStatus.Healthy
-                },
-                new()
-                {
-                    ProjectId = project.ProjectId,
-                    EnvCode = $"{codePrefix}-PROD",
-                    EnvName = $"{project.ProjectCode} PRODUCTION Cluster",
-                    Tier = EnvironmentTier.Production,
-                    ServerUrl = $"https://api.{codePrefix.ToLowerInvariant()}.vn",
-                    HealthStatus = ServerHealthStatus.Healthy
-                }
-            };
-            await uow.Releases.AddEnvironmentRangeAsync(envs);
+                string prefix = project.ProjectCode.Replace("PRJ-", "").Trim();
+                if (string.IsNullOrWhiteSpace(prefix)) prefix = "TASK";
+                string key = $"{prefix}-01";
+                if (await uow.WorkItems.ExistsKeyAsync(key)) key = $"{prefix}{project.ProjectId}-01";
 
-            // Bảng 3 & 4 (WorkItems + WorkItemHistories): Khởi tạo 2 Backlog mẫu nếu người dùng tích chọn
-            if (seedStarterBacklog)
-            {
-                string key1 = $"{codePrefix}-001";
-                string key2 = $"{codePrefix}-002";
-
-                // Bảo vệ chống trùng ItemKey nếu đã có dự án khác sinh cùng prefix
-                if (await uow.WorkItems.ExistsByKeyAsync(key1)) key1 = $"{codePrefix}{project.ProjectId}-001";
-                if (await uow.WorkItems.ExistsByKeyAsync(key2)) key2 = $"{codePrefix}{project.ProjectId}-002";
-
-                var item1 = new WorkItem
+                await uow.WorkItems.AddAsync(new WorkItem
                 {
-                    ItemKey = key1,
                     ProjectId = project.ProjectId,
-                    Title = "Thiết lập Repository, CI/CD Pipeline & Docker Compose",
-                    Description = "Khởi tạo luồng build/test tự động và cấu hình môi trường DEV/STAGING.",
-                    ItemType = WorkItemType.TechDebt,
-                    Priority = PriorityLevel.High,
-                    StoryPoints = 3,
-                    EstimatedHours = 8m,
-                    ActualHours = 0m,
-                    Status = WorkItemStatus.Backlog,
-                    CreatedAt = DateTime.Now
-                };
-
-                var item2 = new WorkItem
-                {
-                    ItemKey = key2,
-                    ProjectId = project.ProjectId,
-                    Title = "Thiết kế Kiến trúc Phân lớp, ERD Cơ sở dữ liệu & Đặc tả API",
-                    Description = "Chốt tài liệu đặc tả BA/Tech và khởi tạo Migration Code First.",
+                    ItemKey = key,
+                    Title = "Thiết lập dự án & phân tích yêu cầu",
                     ItemType = WorkItemType.Feature,
-                    Priority = PriorityLevel.Critical,
-                    StoryPoints = 5,
-                    EstimatedHours = 12m,
-                    ActualHours = 0m,
-                    Status = WorkItemStatus.Backlog,
-                    CreatedAt = DateTime.Now
-                };
-
-                await uow.WorkItems.AddAsync(item1);
-                await uow.WorkItems.AddAsync(item2);
-                await uow.SaveChangesAsync(); // Lấy WorkItemId tự tăng trước khi ghi Audit Trail
-
-                string actorName = string.IsNullOrWhiteSpace(actor) ? "Project Manager" : actor;
-                await uow.WorkItems.AddHistoryAsync(new WorkItemHistory
-                {
-                    WorkItemId = item1.WorkItemId,
-                    OldStatus = WorkItemStatus.Backlog,
-                    NewStatus = WorkItemStatus.Backlog,
-                    ChangedBy = actorName,
-                    Note = $"Khởi tạo tự động cùng dự án {project.ProjectCode}",
-                    ChangedAt = DateTime.Now
+                    Priority = PriorityLevel.High,
+                    EstimatedHours = 8m,
+                    Status = WorkItemStatus.Backlog
                 });
-                await uow.WorkItems.AddHistoryAsync(new WorkItemHistory
-                {
-                    WorkItemId = item2.WorkItemId,
-                    OldStatus = WorkItemStatus.Backlog,
-                    NewStatus = WorkItemStatus.Backlog,
-                    ChangedBy = actorName,
-                    Note = $"Khởi tạo tự động cùng dự án {project.ProjectCode}",
-                    ChangedAt = DateTime.Now
-                });
+                await uow.SaveChangesAsync();
             }
 
-            await uow.SaveChangesAsync();
-            await uow.CommitTransactionAsync(); // COMMIT toàn bộ 4 bảng cùng lúc
-
-            var created = await uow.Projects.GetByIdAsync(project.ProjectId);
-            return MapProjectSummary(created!);
+            await uow.CommitTransactionAsync();
+            return MapProject(project);
         }
         catch
         {
-            await uow.RollbackTransactionAsync(); // Có bất kỳ lỗi nào -> ROLLBACK toàn bộ!
+            await uow.RollbackTransactionAsync();
             throw;
         }
     }
 
-    /// <summary>
-    /// Cập nhật thông tin Dự án (giữ nguyên ProjectCode khóa định danh, kiểm tra ngân sách mới >= SpentBudget)
-    /// </summary>
     public async Task UpdateProjectAsync(Project project)
     {
-        if (project == null) throw new ArgumentNullException(nameof(project));
         ValidateProject(project);
-
         await using var uow = _uowFactory.Create();
         var existing = await uow.Projects.GetByIdAsync(project.ProjectId, track: true)
-            ?? throw new InvalidOperationException("Không tìm thấy dự án cần cập nhật!");
+            ?? throw new InvalidOperationException("Không tìm thấy dự án!");
 
         if (project.TotalBudget < existing.SpentBudget)
-        {
-            throw new InvalidOperationException(
-                $"Ngân sách mới ({project.TotalBudget:N0}đ) không được thấp hơn số tiền đã chi ({existing.SpentBudget:N0}đ)!");
-        }
+            throw new InvalidOperationException($"Ngân sách mới không được thấp hơn số tiền đã chi ({existing.SpentBudget:N0}đ)!");
 
         existing.ProjectName = project.ProjectName;
         existing.ClientName = project.ClientName;
         existing.TotalBudget = project.TotalBudget;
-        existing.PlannedHours = project.PlannedHours;
-        existing.StartDate = project.StartDate;
-        existing.TargetEndDate = project.TargetEndDate;
         existing.Status = project.Status;
+        await uow.SaveChangesAsync();
+    }
 
+    public async Task DeleteProjectAsync(int projectId)
+    {
+        await using var uow = _uowFactory.Create();
+        var existing = await uow.Projects.GetByIdAsync(projectId, track: true)
+            ?? throw new InvalidOperationException("Không tìm thấy dự án!");
+
+        if (await uow.Projects.HasDependenciesAsync(projectId))
+            throw new InvalidOperationException("Không thể xóa dự án đã có công việc, Sprint hoặc bản phát hành!");
+
+        uow.Projects.Remove(existing);
         await uow.SaveChangesAsync();
     }
 
@@ -228,7 +105,7 @@ public class ProjectBacklogService : IProjectBacklogService
         await uow.BeginTransactionAsync();
         try
         {
-            await uow.Projects.DeleteProjectCascadeDataAsync(projectId);
+            await uow.Projects.DeleteProjectCascadeAsync(projectId);
             await uow.SaveChangesAsync();
             await uow.CommitTransactionAsync();
         }
@@ -239,308 +116,84 @@ public class ProjectBacklogService : IProjectBacklogService
         }
     }
 
-    public async Task<List<DeveloperDto>> GetDevelopersAsync(bool activeOnly = false)
+    public async Task<List<WorkItemDto>> GetWorkItemsAsync(int projectId, WorkItemStatus? status = null, string? keyword = null)
     {
         await using var uow = _uowFactory.Create();
-        var devs = await uow.Developers.GetAllAsync(activeOnly);
-
-        // Chuyển đổi Entity -> DeveloperDto kèm đếm số Task đang mở của từng Developer bằng LINQ
-        return devs.Select(d => new DeveloperDto
-        {
-            DeveloperId = d.DeveloperId,
-            EmployeeCode = d.EmployeeCode,
-            FullName = d.FullName,
-            Email = d.Email,
-            RoleTitle = d.RoleTitle,
-            SkillStack = d.SkillStack,
-            HourlyRate = d.HourlyRate,
-            DefaultSprintCapacityHours = d.DefaultSprintCapacityHours,
-            ActiveTasksCount = d.AssignedWorkItems.Count(w => w.Status != WorkItemStatus.Done && w.Status != WorkItemStatus.Released),
-            IsActive = d.IsActive
-        }).ToList();
+        var list = await uow.WorkItems.GetFilteredAsync(projectId, status: status, keyword: keyword);
+        return list.Select(MapWorkItem).ToList();
     }
 
-    public async Task<DeveloperDto> CreateDeveloperAsync(Developer developer)
+    public async Task<WorkItemDto> CreateWorkItemAsync(WorkItem item)
     {
-        if (developer == null) throw new ArgumentNullException(nameof(developer));
-        ValidateDeveloper(developer);
-
-        await using var uow = _uowFactory.Create();
-        if (await uow.Developers.ExistsByCodeAsync(developer.EmployeeCode))
-        {
-            throw new InvalidOperationException($"Mã nhân viên '{developer.EmployeeCode}' đã tồn tại (BR-01)!");
-        }
-
-        await uow.Developers.AddAsync(developer);
-        await uow.SaveChangesAsync();
-
-        return new DeveloperDto
-        {
-            DeveloperId = developer.DeveloperId,
-            EmployeeCode = developer.EmployeeCode,
-            FullName = developer.FullName,
-            Email = developer.Email,
-            RoleTitle = developer.RoleTitle,
-            SkillStack = developer.SkillStack,
-            HourlyRate = developer.HourlyRate,
-            DefaultSprintCapacityHours = developer.DefaultSprintCapacityHours,
-            ActiveTasksCount = 0,
-            IsActive = developer.IsActive
-        };
-    }
-
-    public async Task UpdateDeveloperAsync(Developer developer)
-    {
-        if (developer == null) throw new ArgumentNullException(nameof(developer));
-        ValidateDeveloper(developer);
-
-        await using var uow = _uowFactory.Create();
-        var existing = await uow.Developers.GetByIdAsync(developer.DeveloperId, track: true)
-            ?? throw new InvalidOperationException("Không tìm thấy nhân sự cần cập nhật!");
-
-        existing.FullName = developer.FullName;
-        existing.Email = developer.Email;
-        existing.RoleTitle = developer.RoleTitle;
-        existing.SkillStack = developer.SkillStack;
-        existing.HourlyRate = developer.HourlyRate;
-        existing.DefaultSprintCapacityHours = developer.DefaultSprintCapacityHours;
-        existing.IsActive = developer.IsActive;
-
-        await uow.SaveChangesAsync();
-    }
-
-    public async Task ToggleDeveloperActiveAsync(int developerId)
-    {
-        await using var uow = _uowFactory.Create();
-        var existing = await uow.Developers.GetByIdAsync(developerId, track: true)
-            ?? throw new InvalidOperationException("Không tìm thấy nhân sự!");
-
-        existing.IsActive = !existing.IsActive;
-        await uow.SaveChangesAsync();
-    }
-
-    public async Task<List<WorkItemDto>> GetWorkItemsAsync(
-        int projectId,
-        int? sprintId = null,
-        WorkItemType? itemType = null,
-        WorkItemStatus? status = null,
-        bool backlogOnly = false,
-        string? keyword = null)
-    {
-        await using var uow = _uowFactory.Create();
-        var items = await uow.WorkItems.GetFilteredAsync(projectId, sprintId, itemType, status, backlogOnly, keyword);
-
-        return items.Select(MapWorkItemDto).ToList();
-    }
-
-    /// <summary>
-    /// Thêm mới 1 hạng mục vào Product Backlog kèm ghi vết lịch sử WorkItemHistory trong cùng Transaction
-    /// </summary>
-    public async Task<WorkItemDto> CreateWorkItemAsync(WorkItem item, string actor)
-    {
-        if (item == null) throw new ArgumentNullException(nameof(item));
         ValidateWorkItem(item);
-
         await using var uow = _uowFactory.Create();
-        await uow.BeginTransactionAsync();
-        try
-        {
-            if (await uow.WorkItems.ExistsByKeyAsync(item.ItemKey))
-            {
-                throw new InvalidOperationException($"Mã hạng mục '{item.ItemKey}' đã tồn tại trong hệ thống (BR-01)!");
-            }
+        if (await uow.WorkItems.ExistsKeyAsync(item.ItemKey))
+            throw new InvalidOperationException($"Mã công việc '{item.ItemKey}' đã tồn tại!");
 
-            // Mọi hạng mục tạo mới luôn bắt đầu ở trạng thái Backlog (chưa thuộc Sprint/Release nào)
-            item.Status = WorkItemStatus.Backlog;
-            item.SprintId = null;
-            item.ReleaseId = null;
-            item.ActualHours = 0m;
-            item.CreatedAt = DateTime.Now;
+        item.Status = WorkItemStatus.Backlog;
+        item.SprintId = null;
+        item.AssigneeId = null;
+        item.ReleaseId = null;
+        item.ActualHours = 0m;
 
-            await uow.WorkItems.AddAsync(item);
-            await uow.SaveChangesAsync();
-
-            await uow.WorkItems.AddHistoryAsync(new WorkItemHistory
-            {
-                WorkItemId = item.WorkItemId,
-                OldStatus = WorkItemStatus.Backlog,
-                NewStatus = WorkItemStatus.Backlog,
-                ChangedBy = string.IsNullOrWhiteSpace(actor) ? "Project Manager" : actor,
-                Note = "Tạo mới trong Product Backlog",
-                ChangedAt = DateTime.Now
-            });
-
-            await uow.SaveChangesAsync();
-            await uow.CommitTransactionAsync();
-
-            var created = await uow.WorkItems.GetByIdAsync(item.WorkItemId);
-            return MapWorkItemDto(created!);
-        }
-        catch
-        {
-            await uow.RollbackTransactionAsync();
-            throw;
-        }
+        await uow.WorkItems.AddAsync(item);
+        await uow.SaveChangesAsync();
+        return MapWorkItem(item);
     }
 
-    /// <summary>
-    /// Cập nhật thông tin WorkItem.
-    /// Lưu ý nghiệp vụ quan trọng: nếu Task đã nằm trong Sprint và người dùng sửa EstimatedHours,
-    /// Transaction sẽ đồng bộ tính lại SprintAllocation.AllocatedHours và kiểm tra lại Capacity Guard (BR-05)!
-    /// </summary>
     public async Task UpdateWorkItemAsync(WorkItem item)
     {
-        if (item == null) throw new ArgumentNullException(nameof(item));
         ValidateWorkItem(item);
-
         await using var uow = _uowFactory.Create();
-        await uow.BeginTransactionAsync();
-        try
-        {
-            var existing = await uow.WorkItems.GetByIdAsync(item.WorkItemId, track: true)
-                ?? throw new InvalidOperationException("Không tìm thấy hạng mục cần cập nhật!");
+        var existing = await uow.WorkItems.GetByIdAsync(item.WorkItemId, track: true)
+            ?? throw new InvalidOperationException("Không tìm thấy công việc!");
 
-            if (existing.Status == WorkItemStatus.Released)
-            {
-                throw new InvalidOperationException("Không thể chỉnh sửa hạng mục đã được đóng gói phát hành (Released)!");
-            }
+        if (existing.Status == WorkItemStatus.Released)
+            throw new InvalidOperationException("Công việc đã phát hành (Released), không thể sửa!");
 
-            // Kiểm tra và đồng bộ lại Capacity nếu giờ ước lượng của Task đang trong Sprint bị thay đổi
-            decimal deltaHours = item.EstimatedHours - existing.EstimatedHours;
-            if (deltaHours != 0m && existing.SprintId.HasValue && existing.AssigneeId.HasValue)
-            {
-                var alloc = await uow.Sprints.GetAllocationAsync(existing.SprintId.Value, existing.AssigneeId.Value, track: true);
-                if (alloc != null)
-                {
-                    decimal newAllocated = alloc.AllocatedHours + deltaHours;
-                    if (newAllocated > alloc.MaxCapacityHours)
-                    {
-                        throw new InvalidOperationException(
-                            $"Không thể tăng giờ ước lượng: vượt quá tải Capacity của Developer ({newAllocated:0.#}h / {alloc.MaxCapacityHours:0.#}h tối đa)!");
-                    }
-                    alloc.AllocatedHours = Math.Max(0m, newAllocated);
-                }
-            }
-
-            existing.Title = item.Title;
-            existing.Description = item.Description;
-            existing.ItemType = item.ItemType;
-            existing.Priority = item.Priority;
-            existing.StoryPoints = item.StoryPoints;
-            existing.EstimatedHours = item.EstimatedHours;
-
-            await uow.SaveChangesAsync();
-            await uow.CommitTransactionAsync();
-        }
-        catch
-        {
-            await uow.RollbackTransactionAsync();
-            throw;
-        }
+        existing.Title = item.Title;
+        existing.ItemType = item.ItemType;
+        existing.Priority = item.Priority;
+        existing.EstimatedHours = item.EstimatedHours;
+        await uow.SaveChangesAsync();
     }
 
-    /// <summary>
-    /// Xóa một hạng mục khỏi Product Backlog — thực thi nghiêm ngặt quy tắc BR-04:
-    /// Chỉ được xóa khi còn ở trạng thái Backlog (chưa vào Sprint) và chưa có bản ghi WorkLog nào.
-    /// </summary>
     public async Task DeleteBacklogItemAsync(int workItemId)
     {
         await using var uow = _uowFactory.Create();
-        await uow.BeginTransactionAsync();
-        try
-        {
-            var existing = await uow.WorkItems.GetByIdAsync(workItemId, track: true)
-                ?? throw new InvalidOperationException("Không tìm thấy hạng mục cần xóa!");
+        var existing = await uow.WorkItems.GetByIdAsync(workItemId, track: true)
+            ?? throw new InvalidOperationException("Không tìm thấy công việc!");
 
-            if (existing.Status != WorkItemStatus.Backlog || existing.SprintId.HasValue)
-            {
-                throw new InvalidOperationException("Quy tắc BR-04: Chỉ được xóa hạng mục khi đang ở trạng thái Backlog (chưa đưa vào Sprint)!");
-            }
+        if (existing.Status != WorkItemStatus.Backlog || existing.SprintId.HasValue)
+            throw new InvalidOperationException("Chỉ được xóa công việc còn nằm ở Backlog!");
 
-            if (await uow.WorkItems.HasWorkLogsAsync(workItemId))
-            {
-                throw new InvalidOperationException("Quy tắc BR-04: Không thể xóa hạng mục đã phát sinh nhật ký giờ công WorkLog!");
-            }
+        if (await uow.WorkItems.HasWorkLogsAsync(workItemId))
+            throw new InvalidOperationException("Không thể xóa công việc đã có nhật ký chấm công!");
 
-            // Xóa lịch sử WorkItemHistory trước để thỏa ràng buộc khóa ngoại DeleteBehavior.Restrict trên MySQL
-            await uow.WorkItems.RemoveHistoriesByWorkItemIdAsync(workItemId);
-
-            uow.WorkItems.Remove(existing);
-            await uow.SaveChangesAsync();
-            await uow.CommitTransactionAsync();
-        }
-        catch
-        {
-            await uow.RollbackTransactionAsync();
-            throw;
-        }
+        uow.WorkItems.Remove(existing);
+        await uow.SaveChangesAsync();
     }
 
-    // =========================================================================
-    // CÁC HÀM KIỂM TRA DỮ LIỆU ĐẦU VÀO (VALIDATION RULES BR-01, BR-02)
-    // =========================================================================
-    private static void ValidateProject(Project project)
+    private static void ValidateProject(Project p)
     {
-        if (string.IsNullOrWhiteSpace(project.ProjectCode))
-            throw new ArgumentException("Mã dự án không được để trống!");
-        project.ProjectCode = project.ProjectCode.Trim().ToUpperInvariant();
-        if (project.ProjectCode.Length > 20)
-            throw new ArgumentException("Mã dự án tối đa 20 ký tự!");
-
-        if (string.IsNullOrWhiteSpace(project.ProjectName))
-            throw new ArgumentException("Tên dự án không được để trống!");
-        project.ProjectName = project.ProjectName.Trim();
-
-        project.ClientName = string.IsNullOrWhiteSpace(project.ClientName) ? "Internal CSE" : project.ClientName.Trim();
-
-        if (project.TotalBudget <= 0)
-            throw new ArgumentException("Ngân sách dự án phải lớn hơn 0 (BR-02)!");
-        if (project.PlannedHours <= 0)
-            throw new ArgumentException("Quỹ giờ dự kiến phải lớn hơn 0 (BR-02)!");
-        if (project.TargetEndDate.Date <= project.StartDate.Date)
-            throw new ArgumentException("Ngày dự kiến hoàn thành phải lớn hơn ngày bắt đầu (BR-02)!");
+        p.ProjectCode = (p.ProjectCode ?? string.Empty).Trim().ToUpperInvariant();
+        p.ProjectName = (p.ProjectName ?? string.Empty).Trim();
+        p.ClientName = (p.ClientName ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(p.ProjectCode)) throw new ArgumentException("Mã dự án không được để trống!");
+        if (string.IsNullOrWhiteSpace(p.ProjectName)) throw new ArgumentException("Tên dự án không được để trống!");
+        if (p.TotalBudget <= 0) throw new ArgumentException("Ngân sách phải lớn hơn 0!");
     }
 
-    private static void ValidateDeveloper(Developer dev)
+    private static void ValidateWorkItem(WorkItem w)
     {
-        if (string.IsNullOrWhiteSpace(dev.EmployeeCode))
-            throw new ArgumentException("Mã nhân viên không được để trống!");
-        dev.EmployeeCode = dev.EmployeeCode.Trim().ToUpperInvariant();
-
-        if (string.IsNullOrWhiteSpace(dev.FullName))
-            throw new ArgumentException("Họ tên nhân sự không được để trống!");
-        dev.FullName = dev.FullName.Trim();
-
-        if (string.IsNullOrWhiteSpace(dev.Email) || !dev.Email.Contains('@'))
-            throw new ArgumentException("Email nhân sự không hợp lệ!");
-        dev.Email = dev.Email.Trim();
-
-        dev.SkillStack = string.IsNullOrWhiteSpace(dev.SkillStack) ? "C#, .NET" : dev.SkillStack.Trim();
-
-        if (dev.HourlyRate <= 0)
-            throw new ArgumentException("Đơn giá giờ công phải lớn hơn 0!");
-        if (dev.DefaultSprintCapacityHours <= 0 || dev.DefaultSprintCapacityHours > 160)
-            throw new ArgumentException("Quỹ giờ Sprint mặc định phải nằm trong khoảng 1 đến 160 giờ!");
+        w.ItemKey = (w.ItemKey ?? string.Empty).Trim().ToUpperInvariant();
+        w.Title = (w.Title ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(w.ItemKey)) throw new ArgumentException("Mã công việc không được để trống!");
+        if (string.IsNullOrWhiteSpace(w.Title)) throw new ArgumentException("Tiêu đề công việc không được để trống!");
+        if (w.EstimatedHours <= 0 || w.EstimatedHours > 200) throw new ArgumentException("Giờ ước lượng phải từ 0.5 đến 200!");
     }
 
-    private static void ValidateWorkItem(WorkItem item)
-    {
-        if (string.IsNullOrWhiteSpace(item.ItemKey))
-            throw new ArgumentException("Mã hạng mục (ItemKey) không được để trống!");
-        item.ItemKey = item.ItemKey.Trim().ToUpperInvariant();
-
-        if (string.IsNullOrWhiteSpace(item.Title))
-            throw new ArgumentException("Tiêu đề công việc không được để trống!");
-        item.Title = item.Title.Trim();
-        item.Description = (item.Description ?? string.Empty).Trim();
-
-        if (item.StoryPoints < 1 || item.StoryPoints > 21)
-            throw new ArgumentException("Story Points phải nằm trong khoảng từ 1 đến 21 (BR-02)!");
-        if (item.EstimatedHours <= 0)
-            throw new ArgumentException("Giờ ước lượng (EstimatedHours) phải lớn hơn 0 (BR-02)!");
-    }
-
-    internal static ProjectSummaryDto MapProjectSummary(Project p) => new()
+    internal static ProjectDto MapProject(Project p) => new()
     {
         ProjectId = p.ProjectId,
         ProjectCode = p.ProjectCode,
@@ -548,35 +201,24 @@ public class ProjectBacklogService : IProjectBacklogService
         ClientName = p.ClientName,
         TotalBudget = p.TotalBudget,
         SpentBudget = p.SpentBudget,
-        PlannedHours = p.PlannedHours,
-        LoggedHours = p.LoggedHours,
-        TotalItems = p.WorkItems.Count,
-        DoneItems = p.WorkItems.Count(w => w.Status == WorkItemStatus.Done || w.Status == WorkItemStatus.Released),
-        Status = p.Status,
-        StartDate = p.StartDate,
-        TargetEndDate = p.TargetEndDate
+        Status = p.Status
     };
 
-    internal static WorkItemDto MapWorkItemDto(WorkItem w) => new()
+    internal static WorkItemDto MapWorkItem(WorkItem w) => new()
     {
         WorkItemId = w.WorkItemId,
         ItemKey = w.ItemKey,
         ProjectId = w.ProjectId,
-        ProjectCode = w.Project?.ProjectCode ?? string.Empty,
         SprintId = w.SprintId,
-        SprintName = w.Sprint != null ? w.Sprint.SprintCode : "(Product Backlog)",
+        SprintCode = w.Sprint?.SprintCode ?? "(Backlog)",
         AssigneeId = w.AssigneeId,
-        AssigneeName = w.Assignee != null ? w.Assignee.FullName : "(Chưa gán)",
+        AssigneeName = w.Assignee?.FullName ?? "-",
         ReleaseId = w.ReleaseId,
-        ReleaseVersion = w.Release != null ? w.Release.VersionTag : "-",
         Title = w.Title,
-        Description = w.Description,
         ItemType = w.ItemType,
         Priority = w.Priority,
-        StoryPoints = w.StoryPoints,
         EstimatedHours = w.EstimatedHours,
         ActualHours = w.ActualHours,
-        Status = w.Status,
-        CreatedAt = w.CreatedAt
+        Status = w.Status
     };
 }

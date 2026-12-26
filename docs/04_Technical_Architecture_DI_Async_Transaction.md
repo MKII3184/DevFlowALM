@@ -1,3 +1,5 @@
+> **Lưu ý:** Tài liệu này mô tả bản đầy đủ **v1-full (10 bảng)** — xem mã nguồn cũ bằng `git checkout v1-full`. Bản **Lite v2 (6 bảng / 4 tab / 4 thành viên)** hiện tại xem tại [`README.md`](../README.md).
+
 # 04. Đặc tả Kiến trúc Kỹ thuật: Three-Layer, Dependency Injection, Async/Await & Transaction
 
 ---

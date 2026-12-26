@@ -1,3 +1,5 @@
+> **Lưu ý:** Tài liệu này mô tả bản đầy đủ **v1-full (10 bảng)** — xem mã nguồn cũ bằng `git checkout v1-full`. Bản **Lite v2 (6 bảng / 4 tab / 4 thành viên)** hiện tại xem tại [`README.md`](../README.md).
+
 # 06. Kịch bản Kiểm thử (Test Plan) & Cẩm nang Bảo vệ Vấn đáp 1-1 cho 4 Thành viên
 
 ---
