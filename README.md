@@ -42,8 +42,8 @@ flowchart LR
 
 | Thành viên | Tab WinForms (`GUI/Controls`) | Service (`BUS/Services`) | Tính năng chính | Transaction ACID đa bảng |
 | :--- | :--- | :--- | :--- | :--- |
-| **TV1** | `UcProjectBacklog` | `ProjectBacklogService` | CRUD Dự án, CRUD Product Backlog, lọc LINQ theo trạng thái & từ khóa | **Tx #1 (2 bảng):** Tạo `Projects` + tùy chọn 1 `WorkItem` mẫu |
-| **TV2** | `UcSprintTeam` | `SprintTeamService` | CRUD Developer, tạo/kích hoạt Sprint (tối đa 1 Active/dự án) | **Tx #2 (2 bảng):** Đóng `Sprints` + tự trả `WorkItems` chưa `Done` về Backlog (Rollover) |
+| **TV1** | `UcProjectBacklog` | `ProjectBacklogService` | CRUD Dự án (`Mới`/`Lưu`/`Xóa`), CRUD Product Backlog, lọc LINQ theo trạng thái & từ khóa | **Tx #1 (2 bảng):** Tạo `Projects` + tùy chọn 1 `WorkItem` mẫu |
+| **TV2** | `UcSprintTeam` | `SprintTeamService` | CRUD Developer (`Mới`/`Lưu`/`Bật/Tắt`), tạo/kích hoạt Sprint (tối đa 1 Active/dự án) | **Tx #2 (2 bảng):** Đóng `Sprints` + tự trả `WorkItems` chưa `Done` về Backlog (Rollover) |
 | **TV3** | `UcTaskBoard` | `TaskBoardService` | Giao việc Backlog vào Sprint, đổi trạng thái Kanban, chấm công Worklog | **Tx #3a:** Capacity Guard (chặn quá tải giờ công theo LINQ)<br>**Tx #3b (3 bảng):** Ghi `WorkLogs` + cộng `WorkItems.ActualHours` + trừ `Projects.SpentBudget` (tự `Todo → InProgress`, Rollback khi vượt ngân sách) |
 | **TV4** | `UcReleaseReport` | `ReleaseReportService` | Đóng gói Release từ Task `Done`, Quality Gate `Staging → Production`, Dashboard 3 thẻ KPI | **Tx #4a (2 bảng):** Tạo `Releases` + gắn `WorkItems`<br>**Tx #4b (2 bảng):** Rollback `Releases` + mở lại `WorkItems` về `InProgress` |
 
@@ -134,11 +134,24 @@ DevFlowALM/
 ├── DevFlowALM.GUI/        # MainForm + 4 UserControl phẳng (*.Designer.cs chuẩn VS)
 ├── DevFlowALM.Verifier/   # Bộ kiểm thử tự động 7/7 trên MySQL thật
 └── docs/
-    ├── screenshots/       # 4 ảnh chụp giao diện Lite v2
-    └── 00..06_*.md        # Tài liệu chi tiết từ phiên bản đầy đủ v1-full (tham khảo)
+    ├── 00_Huong_Dan_Doc_Hieu_Toan_Bo_Code.md
+    ├── 01_BRD_Business_Requirements.md
+    ├── 02_SRS_UseCase_And_Team_Allocation.md
+    ├── 03_UI_UX_Controls_And_Events_Spec.md
+    ├── 04_Technical_Architecture_DI_Async_Transaction.md
+    ├── 05_Database_ERD_And_Data_Dictionary.md
+    ├── 06_Testing_And_Oral_Defense_Guide.md
+    └── screenshots/       # 4 ảnh chụp giao diện Lite v2
 ```
 
-> **Lưu ý về thư mục `docs/00..06_*.md`:** Các tài liệu chi tiết `00..06` hiện giữ làm tài liệu tham khảo của bản đầy đủ **`v1-full` (10 bảng)**. Với bản **Lite v2 (6 bảng / 4 tab)** hiện tại, xem trực tiếp bảng phân công ở trên và mã nguồn chú thích ngắn gọn trong từng Service/UserControl.
+### Đọc nhanh Bộ Tài liệu Lite v2
+0. [00 — Cẩm nang Đọc hiểu Toàn bộ Code](docs/00_Huong_Dan_Doc_Hieu_Toan_Bo_Code.md)
+1. [01 — Business Requirements Document (BRD)](docs/01_BRD_Business_Requirements.md)
+2. [02 — SRS, Use Cases & Phân công 4 Thành viên](docs/02_SRS_UseCase_And_Team_Allocation.md)
+3. [03 — Đặc tả Giao diện WinForms, Thuộc tính & Sự kiện](docs/03_UI_UX_Controls_And_Events_Spec.md)
+4. [04 — Kiến trúc Kỹ thuật: 3-Layer, DI, Async & ACID Transactions](docs/04_Technical_Architecture_DI_Async_Transaction.md)
+5. [05 — Sơ đồ ERD & Từ điển CSDL MySQL (6 Bảng)](docs/05_Database_ERD_And_Data_Dictionary.md)
+6. [06 — Kiểm thử Tự động & Cẩm nang Vấn đáp 1-1](docs/06_Testing_And_Oral_Defense_Guide.md)
 
 ---
 
