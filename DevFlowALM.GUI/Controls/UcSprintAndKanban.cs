@@ -9,58 +9,21 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DevFlowALM.GUI.Controls;
 
 /// <summary>
-/// ============================================================================
 /// PHÂN HỆ THÀNH VIÊN 2 (TV2): SPRINT PLANNING, CAPACITY GUARD, KANBAN &amp; ROLLOVER
-/// ============================================================================
-/// Kiến trúc 3 tầng (Three-Layer) + Dependency Injection:
-///   - Tiêm 2 Service tầng BUS qua Constructor Injection: ISprintExecutionService &amp; IProjectBacklogService.
-///   - Không truy cập trực tiếp DAL hay EF Core từ tầng GUI.
-///   - Gồm 4 nghiệp vụ trọng tâm:
-///       1) Tạo Sprint mới (sinh sẵn bảng SprintAllocations cho các Dev Active) &amp; Kích hoạt Sprint (BR-06).
-///       2) Phân bổ lô Product Backlog vào Sprint kèm Chốt chặn Chống quá tải Capacity Guard 100%
-///          (Transaction #2 — BR-05: vượt tải lập tức Rollback toàn bộ lô).
-///       3) Điều phối Kanban theo Máy trạng thái tuyến tính (State Machine BR-07) + Bảng Audit Trail.
-///       4) Đóng Sprint &amp; Rollover tự động các hạng mục chưa Done (Transaction #3).
+/// Toàn bộ control tĩnh đã nằm trong UcSprintAndKanban.Designer.cs để kéo–thả trực tiếp trên Visual Studio.
 /// </summary>
 public partial class UcSprintAndKanban : UserControl
 {
-    // 2 Interface tầng BUS được DI Container tự động tiêm vào lúc runtime
     private readonly ISprintExecutionService? _sprintService;
     private readonly IProjectBacklogService? _projectService;
 
     private int _projectId;
     private string _operatorName = "Scrum Master";
-
-    // Cờ chống kích hoạt sự kiện lặp (SelectedIndexChanged / SelectionChanged) trong lúc đang nạp DataSource
     private bool _isBinding;
 
-    // Callback báo ngược lên MainForm để đồng bộ lại Dashboard và các phân hệ khác khi có dữ liệu mới
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Func<Task>? OnDataChangedAsync { get; set; }
-
-    // ---------------- Thanh điều khiển Sprint trên cùng ----------------
-    private ComboBox _cboSprint = null!;
-    private ComboBox _cboRolloverTarget = null!;
-    private Button _btnActivateSprint = null!;
-    private Button _btnCloseRollover = null!;
-
-    // ---------------- Khu vực 1 (Trên-Trái): Quỹ giờ Capacity từng Developer ----------------
-    private DataGridView _dgvCapacity = null!;
-    private ProgressBar _prgDevLoad = null!;
-    private Label _lblDevCapSummary = null!;
-    private NumericUpDown _numEditMaxCap = null!;
-
-    // ---------------- Khu vực 2 (Trên-Phải): Chọn nhiều Backlog để gán vào Sprint ----------------
-    private CheckedListBox _clbBacklogItems = null!;
-    private Label _lblAssignPreview = null!;
-    private Button _btnAssignToSprint = null!;
-
-    // ---------------- Khu vực 3 & 4 (Dưới): Bảng Kanban Sprint & Nhật ký Audit Trail ----------------
-    private DataGridView _dgvSprintItems = null!;
-    private ComboBox _cboNextStatus = null!;
-    private TextBox _txtTransitionNote = null!;
-    private DataGridView _dgvItemHistory = null!;
 
     private List<WorkItemDto> _unassignedBacklog = new();
 
@@ -68,7 +31,8 @@ public partial class UcSprintAndKanban : UserControl
     public UcSprintAndKanban()
     {
         InitializeComponent();
-        BuildLayout();
+        ConfigureRuntimeControls();
+        WireEvents();
     }
 
     /// <summary>Constructor chính nhận DI Container tiêm ISprintExecutionService &amp; IProjectBacklogService</summary>
@@ -80,223 +44,13 @@ public partial class UcSprintAndKanban : UserControl
         InitializeComponent();
         _sprintService = sprintService;
         _projectService = projectService;
-        BuildLayout();
+        ConfigureRuntimeControls();
+        WireEvents();
     }
 
-    /// <summary>
-    /// Xây dựng giao diện 4 khu vực bằng 3 SplitContainer lồng nhau an toàn (UiTheme.CreateSafeSplit):
-    ///   - Dải Top: Chọn Sprint, Tạo Sprint, Kích hoạt, Chọn Đích Rollover, Đóng Sprint &amp; Rollover
-    ///   - Nửa trên (49%): Trái = Capacity Grid + ProgressBar | Phải = CheckedListBox Backlog (Transaction #2)
-    ///   - Nửa dưới (51%): Trái = Kanban State Machine | Phải = Audit Trail History
-    /// </summary>
-    private void BuildLayout()
+    private void ConfigureRuntimeControls()
     {
-        SuspendLayout();
-        Padding = new Padding(8);
-
-        // ---------------- THANH ĐIỀU KHIỂN SPRINT TRÊN CÙNG ----------------
-        var pnlTop = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 48,
-            BackColor = Color.White,
-            BorderStyle = BorderStyle.FixedSingle,
-            Padding = new Padding(8, 7, 8, 4),
-            WrapContents = false
-        };
-
-        pnlTop.Controls.Add(new Label { Text = "Sprint:", AutoSize = true, Margin = new Padding(2, 7, 4, 0), Font = new Font("Segoe UI", 9.2f, FontStyle.Bold) });
-        _cboSprint = new ComboBox
-        {
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            Width = 250,
-            Font = new Font("Segoe UI", 9f),
-            DisplayMember = "DisplayLabel", // Hiển thị chuỗi ghép: "[CLOUD-SP02] Sprint 02 (Active)"
-            ValueMember = "SprintId"
-        };
-        _cboSprint.SelectedIndexChanged += async (_, _) => { if (!_isBinding) await LoadSelectedSprintDetailsAsync(); };
-        pnlTop.Controls.Add(_cboSprint);
-
-        var btnNewSprint = UiTheme.CreateStyledButton("+ Tạo Sprint mới", UiTheme.PrimaryBlue, 146, 30);
-        btnNewSprint.Margin = new Padding(6, 1, 4, 0);
-        btnNewSprint.Click += BtnNewSprint_Click;
-        pnlTop.Controls.Add(btnNewSprint);
-
-        _btnActivateSprint = UiTheme.CreateStyledButton("Kích hoạt", UiTheme.SuccessGreen, 94, 30);
-        _btnActivateSprint.Margin = new Padding(2, 1, 10, 0);
-        _btnActivateSprint.Click += BtnActivateSprint_Click;
-        pnlTop.Controls.Add(_btnActivateSprint);
-
-        pnlTop.Controls.Add(new Label { Text = "Đích Rollover:", AutoSize = true, Margin = new Padding(4, 7, 4, 0), Font = new Font("Segoe UI", 9f, FontStyle.Bold) });
-        _cboRolloverTarget = new ComboBox
-        {
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            Width = 185,
-            Font = new Font("Segoe UI", 9f),
-            DisplayMember = "Label",
-            ValueMember = "SprintId"
-        };
-        pnlTop.Controls.Add(_cboRolloverTarget);
-
-        // Dùng "&&" trong Button.Text để hiển thị đúng ký tự '&' trên WinForms
-        _btnCloseRollover = UiTheme.CreateStyledButton("Đóng Sprint && Rollover", UiTheme.WarningAmber, 192, 30);
-        _btnCloseRollover.Margin = new Padding(6, 1, 4, 0);
-        _btnCloseRollover.Click += BtnCloseRollover_Click;
-        pnlTop.Controls.Add(_btnCloseRollover);
-
-        // ---------------- CHIA DỌC NỬA TRÊN (49%) & NỬA DƯỚI (51%) ----------------
-        var mainSplit = UiTheme.CreateSafeSplit(Orientation.Horizontal, 0.49, 220, 220);
-        mainSplit.Margin = new Padding(0, 6, 0, 0);
-
-        // ---------------- NỬA TRÊN: CAPACITY (TRÁI) & BACKLOG ASSIGNMENT (PHẢI) ----------------
-        var topSplit = UiTheme.CreateSafeSplit(Orientation.Vertical, 0.53, 420, 360);
-
-        // Trái-Trên: Lưới Capacity + Thanh ProgressBar mức tải + Chỉnh Max Capacity
-        var grpCap = new GroupBox
-        {
-            Text = "Quỹ giờ Capacity từng Developer trong Sprint (Chọn Dev để gán Task)",
-            Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-            BackColor = Color.White,
-            Padding = new Padding(6)
-        };
-
-        _dgvCapacity = new DataGridView { Dock = DockStyle.Fill };
-        UiTheme.StyleGrid(_dgvCapacity);
-        _dgvCapacity.Columns.AddRange(
-            UiTheme.CreateColumn("colEmp", "Mã NV", "EmployeeCode", 72, DataGridViewAutoSizeColumnMode.AllCells),
-            UiTheme.CreateColumn("colDevName", "Developer", "DeveloperName", 145, DataGridViewAutoSizeColumnMode.Fill, minWidth: 120),
-            UiTheme.CreateColumn("colRole", "Vai trò", "RoleText", 92, DataGridViewAutoSizeColumnMode.AllCells),
-            UiTheme.CreateColumn("colMax", "Tối đa (h)", "MaxCapacityHours", 78, DataGridViewAutoSizeColumnMode.AllCells, align: DataGridViewContentAlignment.MiddleRight, format: "0.#"),
-            UiTheme.CreateColumn("colAlloc", "Đã giao (h)", "AllocatedHours", 82, DataGridViewAutoSizeColumnMode.AllCells, align: DataGridViewContentAlignment.MiddleRight, format: "0.#"),
-            UiTheme.CreateColumn("colRem", "Còn trống (h)", "RemainingHours", 92, DataGridViewAutoSizeColumnMode.AllCells, align: DataGridViewContentAlignment.MiddleRight, format: "0.#"),
-            UiTheme.CreateColumn("colLoad", "% Tải", "LoadPercentage", 66, DataGridViewAutoSizeColumnMode.AllCells, align: DataGridViewContentAlignment.MiddleRight, format: "0.0'%'")
-        );
-        // CellFormatting cảnh báo màu Vàng (>=75%) / Đỏ (>=95%); SelectionChanged cập nhật ProgressBar & Preview
-        _dgvCapacity.CellFormatting += DgvCapacity_CellFormatting;
-        _dgvCapacity.SelectionChanged += DgvCapacity_SelectionChanged;
-
-        var pnlCapBottom = new TableLayoutPanel
-        {
-            Dock = DockStyle.Bottom,
-            Height = 76,
-            ColumnCount = 1,
-            RowCount = 3,
-            Padding = new Padding(2, 4, 2, 2)
-        };
-        pnlCapBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        pnlCapBottom.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
-        pnlCapBottom.RowStyles.Add(new RowStyle(SizeType.Absolute, 16F));
-        pnlCapBottom.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F));
-
-        _lblDevCapSummary = new Label
-        {
-            Text = "Chọn 1 Developer để xem mức tải...",
-            Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-            ForeColor = UiTheme.NavyHeader,
-            UseMnemonic = false
-        };
-        _prgDevLoad = new ProgressBar { Dock = DockStyle.Fill, Minimum = 0, Maximum = 100, Margin = new Padding(0, 2, 0, 2) };
-
-        var pnlCapEdit = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
-        pnlCapEdit.Controls.Add(new Label { Text = "Điều chỉnh Max Capacity (h):", AutoSize = true, Margin = new Padding(0, 5, 4, 0), Font = new Font("Segoe UI", 8.5f) });
-        _numEditMaxCap = new NumericUpDown { Width = 75, Minimum = 4m, Maximum = 160m, DecimalPlaces = 1, Value = 80m, Font = new Font("Segoe UI", 8.8f) };
-        var btnSaveCap = UiTheme.CreateStyledButton("Cập nhật quỹ giờ", UiTheme.IndigoAccent, 154, 26);
-        btnSaveCap.Margin = new Padding(6, 1, 0, 0);
-        btnSaveCap.Click += BtnSaveCap_Click;
-        pnlCapEdit.Controls.AddRange(new Control[] { _numEditMaxCap, btnSaveCap });
-
-        pnlCapBottom.Controls.Add(_lblDevCapSummary, 0, 0);
-        pnlCapBottom.Controls.Add(_prgDevLoad, 0, 1);
-        pnlCapBottom.Controls.Add(pnlCapEdit, 0, 2);
-
-        grpCap.Controls.Add(_dgvCapacity);
-        grpCap.Controls.Add(pnlCapBottom);
-
-        // Phải-Trên: CheckedListBox chọn nhiều hạng mục Backlog để phân bổ hàng loạt (Transaction #2)
-        var grpAssign = new GroupBox
-        {
-            Text = "Phân bổ Product Backlog vào Sprint (Transaction #2 — Chốt chặn Capacity Guard BR-05)",
-            Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-            BackColor = Color.White,
-            Padding = new Padding(8)
-        };
-
-        _clbBacklogItems = new CheckedListBox
-        {
-            Dock = DockStyle.Fill,
-            CheckOnClick = true, // Click 1 lần tick ngay lập tức (thay vì phải click 2 lần như mặc định)
-            Font = new Font("Segoe UI", 9.2f),
-            BorderStyle = BorderStyle.FixedSingle
-        };
-        // Lưu ý quan trọng WinForms (hay hỏi vấn đáp):
-        // Sự kiện ItemCheck bắn TRƯỚC khi trạng thái CheckedItems được cập nhật xong!
-        // Do đó phải dùng BeginInvoke(...) để đẩy UpdateAssignPreview() chạy ngay sau khi UI cập nhật xong CheckedItems.
-        _clbBacklogItems.ItemCheck += (_, _) => BeginInvoke(new Action(UpdateAssignPreview));
-
-        var pnlAssignFoot = new TableLayoutPanel
-        {
-            Dock = DockStyle.Bottom,
-            Height = 72,
-            ColumnCount = 1,
-            RowCount = 2,
-            Padding = new Padding(0, 6, 0, 0)
-        };
-        pnlAssignFoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        pnlAssignFoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F));
-        pnlAssignFoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
-
-        _lblAssignPreview = new Label
-        {
-            Text = "Tick chọn các hạng mục Backlog bên trên rồi bấm Phân bổ cho Developer đang chọn.",
-            Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-            ForeColor = UiTheme.PrimaryBlue,
-            TextAlign = ContentAlignment.MiddleLeft,
-            UseMnemonic = false
-        };
-
-        _btnAssignToSprint = UiTheme.CreateStyledButton("Phân bổ vào Sprint (Kiểm tra Capacity Guard)", UiTheme.PrimaryBlue);
-        _btnAssignToSprint.Dock = DockStyle.Fill;
-        _btnAssignToSprint.Click += BtnAssignToSprint_Click;
-
-        pnlAssignFoot.Controls.Add(_lblAssignPreview, 0, 0);
-        pnlAssignFoot.Controls.Add(_btnAssignToSprint, 0, 1);
-
-        grpAssign.Controls.Add(_clbBacklogItems);
-        grpAssign.Controls.Add(pnlAssignFoot);
-
-        topSplit.Panel1.Controls.Add(grpCap);
-        topSplit.Panel2.Controls.Add(grpAssign);
-
-        // ---------------- NỬA DƯỚI: KANBAN STATE MACHINE (TRÁI) & AUDIT TRAIL (PHẢI) ----------------
-        var bottomSplit = UiTheme.CreateSafeSplit(Orientation.Vertical, 0.58, 450, 320);
-
-        var grpKanban = new GroupBox
-        {
-            Text = "Công việc trong Sprint && Điều phối Tiến độ Kanban (State Machine BR-07)",
-            Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-            BackColor = Color.White,
-            Padding = new Padding(6)
-        };
-
-        var pnlTransition = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 40,
-            Padding = new Padding(2, 4, 2, 2),
-            WrapContents = false
-        };
-        pnlTransition.Controls.Add(new Label { Text = "Chuyển sang:", AutoSize = true, Margin = new Padding(2, 6, 4, 0), Font = new Font("Segoe UI", 9f, FontStyle.Bold) });
-        _cboNextStatus = new ComboBox
-        {
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            Width = 118,
-            Font = new Font("Segoe UI", 9f)
-        };
+        _cboNextStatus.Items.Clear();
         _cboNextStatus.Items.AddRange(new object[]
         {
             WorkItemStatus.Todo,
@@ -307,72 +61,39 @@ public partial class UcSprintAndKanban : UserControl
         });
         _cboNextStatus.SelectedIndex = 1;
 
-        _txtTransitionNote = new TextBox
-        {
-            Width = 220,
-            Font = new Font("Segoe UI", 9f),
-            PlaceholderText = "Ghi chú chuyển trạng thái (PR#, QA note...)"
-        };
-
-        var btnTransition = UiTheme.CreateStyledButton("Chuyển trạng thái", UiTheme.IndigoAccent, 162, 28);
-        btnTransition.Click += BtnTransition_Click;
-
-        pnlTransition.Controls.AddRange(new Control[] { _cboNextStatus, _txtTransitionNote, btnTransition });
-
-        _dgvSprintItems = new DataGridView { Dock = DockStyle.Fill };
-        UiTheme.StyleGrid(_dgvSprintItems);
-        _dgvSprintItems.Columns.AddRange(
-            UiTheme.CreateColumn("colKey", "Mã Task", "ItemKey", 80, DataGridViewAutoSizeColumnMode.AllCells),
-            UiTheme.CreateColumn("colTitle", "Tiêu đề công việc", "Title", 200, DataGridViewAutoSizeColumnMode.Fill, minWidth: 160),
-            UiTheme.CreateColumn("colType", "Loại", "TypeText", 72, DataGridViewAutoSizeColumnMode.AllCells),
-            UiTheme.CreateColumn("colDev", "Assignee", "AssigneeName", 115, DataGridViewAutoSizeColumnMode.None),
-            UiTheme.CreateColumn("colEst", "Ước (h)", "EstimatedHours", 64, DataGridViewAutoSizeColumnMode.AllCells, align: DataGridViewContentAlignment.MiddleRight, format: "0.#"),
-            UiTheme.CreateColumn("colAct", "Thực (h)", "ActualHours", 64, DataGridViewAutoSizeColumnMode.AllCells, align: DataGridViewContentAlignment.MiddleRight, format: "0.#"),
-            UiTheme.CreateColumn("colSt", "Trạng thái", "StatusText", 90, DataGridViewAutoSizeColumnMode.AllCells)
-        );
-        // Chọn 1 Task trong Sprint -> tự động tải lịch sử chuyển trạng thái Audit Trail ở bảng bên phải
-        _dgvSprintItems.SelectionChanged += DgvSprintItems_SelectionChanged;
-
-        grpKanban.Controls.Add(_dgvSprintItems);
-        grpKanban.Controls.Add(pnlTransition);
-
-        var grpHistory = new GroupBox
-        {
-            Text = "Lịch sử Chuyển trạng thái (Audit Trail)",
-            Dock = DockStyle.Fill,
-            Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-            BackColor = Color.White,
-            Padding = new Padding(6)
-        };
-        _dgvItemHistory = new DataGridView { Dock = DockStyle.Fill };
-        UiTheme.StyleGrid(_dgvItemHistory);
-        _dgvItemHistory.Columns.AddRange(
-            UiTheme.CreateColumn("colAt", "Thời gian", "ChangedAt", 104, format: "dd/MM HH:mm"),
-            UiTheme.CreateColumn("colTrans", "Chuyển đổi", "TransitionText", 132),
-            UiTheme.CreateColumn("colBy", "Người thực hiện", "ChangedBy", 112),
-            UiTheme.CreateColumn("colNote", "Ghi chú", "Note", 140, DataGridViewAutoSizeColumnMode.Fill, minWidth: 140)
-        );
-        grpHistory.Controls.Add(_dgvItemHistory);
-
-        bottomSplit.Panel1.Controls.Add(grpKanban);
-        bottomSplit.Panel2.Controls.Add(grpHistory);
-
-        mainSplit.Panel1.Controls.Add(topSplit);
-        mainSplit.Panel2.Controls.Add(bottomSplit);
-
-        Controls.Add(mainSplit);
-        Controls.Add(pnlTop);
-        ResumeLayout(true);
+        UiTheme.EnableGridDoubleBuffer(_dgvCapacity);
+        UiTheme.EnableGridDoubleBuffer(_dgvSprintItems);
+        UiTheme.EnableGridDoubleBuffer(_dgvItemHistory);
+        UiTheme.AttachSafeSplitRatio(mainSplit, 0.49, 220, 220);
+        UiTheme.AttachSafeSplitRatio(topSplit, 0.53, 420, 360);
+        UiTheme.AttachSafeSplitRatio(bottomSplit, 0.58, 450, 320);
     }
 
-    /// <summary>Tải danh sách Sprint &amp; các tùy chọn Đích Rollover của Dự án hiện tại</summary>
+    private void WireEvents()
+    {
+        _cboSprint.SelectedIndexChanged += async (_, _) => { if (!_isBinding) await LoadSelectedSprintDetailsAsync(); };
+        btnNewSprint.Click += BtnNewSprint_Click;
+        _btnActivateSprint.Click += BtnActivateSprint_Click;
+        _btnCloseRollover.Click += BtnCloseRollover_Click;
+
+        _dgvCapacity.CellFormatting += DgvCapacity_CellFormatting;
+        _dgvCapacity.SelectionChanged += DgvCapacity_SelectionChanged;
+        btnSaveCap.Click += BtnSaveCap_Click;
+
+        // ItemCheck xảy ra TRƯỚC khi CheckedItems cập nhật nên dùng BeginInvoke để cộng giờ chính xác
+        _clbBacklogItems.ItemCheck += (_, _) => BeginInvoke(new Action(UpdateAssignPreview));
+        _btnAssignToSprint.Click += BtnAssignToSprint_Click;
+
+        btnTransition.Click += BtnTransition_Click;
+        _dgvSprintItems.SelectionChanged += DgvSprintItems_SelectionChanged;
+    }
+
     public async Task LoadProjectContextAsync(int projectId, string operatorName)
     {
         _projectId = projectId;
         _operatorName = operatorName;
         if (_projectId <= 0 || _sprintService == null) return;
 
-        // Ghi nhớ Sprint đang chọn để sau khi reload vẫn giữ nguyên vị trí nhìn của người dùng
         int? prevSprintId = _cboSprint.SelectedValue is int sid ? sid : null;
 
         _isBinding = true;
@@ -389,7 +110,6 @@ public partial class UcSprintAndKanban : UserControl
                 _cboSprint.SelectedValue = toSelect;
             }
 
-            // Tạo danh sách đích Rollover: mặc định trả về Product Backlog (null) hoặc chuyển sang các Sprint Planned khác
             var rolloverOptions = new List<RolloverTargetOption>
             {
                 new(null, "Trả về Product Backlog")
@@ -407,12 +127,10 @@ public partial class UcSprintAndKanban : UserControl
         await LoadSelectedSprintDetailsAsync();
     }
 
-    /// <summary>Tải đồng bộ 3 vùng dữ liệu theo Sprint đang chọn: Backlog chưa gán, Capacity Team &amp; Kanban Items</summary>
     private async Task LoadSelectedSprintDetailsAsync()
     {
         if (_projectId <= 0 || _projectService == null || _sprintService == null) return;
 
-        // Nạp danh sách Product Backlog chưa thuộc Sprint nào vào CheckedListBox
         _unassignedBacklog = await _projectService.GetWorkItemsAsync(_projectId, backlogOnly: true);
         _clbBacklogItems.Items.Clear();
         foreach (var item in _unassignedBacklog)
@@ -434,7 +152,6 @@ public partial class UcSprintAndKanban : UserControl
             return;
         }
 
-        // Bật/tắt các nút hành động đúng vòng đời Sprint (Planned -> Active -> Closed)
         _btnActivateSprint.Enabled = sprint.Status == SprintStatus.Planned;
         _btnCloseRollover.Enabled = sprint.Status == SprintStatus.Active;
         _btnAssignToSprint.Enabled = sprint.Status != SprintStatus.Closed;
@@ -458,10 +175,6 @@ public partial class UcSprintAndKanban : UserControl
         await LoadSelectedItemHistoryAsync();
     }
 
-    /// <summary>
-    /// Sự kiện CellFormatting của lưới Capacity:
-    /// Tô màu cảnh báo trực quan mức tải của Developer: >= 95% (Đỏ nhạt - nguy cơ quá tải), >= 75% (Vàng hổ phách).
-    /// </summary>
     private void DgvCapacity_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
         if (e.RowIndex < 0) return;
@@ -480,10 +193,6 @@ public partial class UcSprintAndKanban : UserControl
         }
     }
 
-    /// <summary>
-    /// Sự kiện SelectionChanged của lưới Capacity:
-    /// Cập nhật dòng tóm tắt, thanh ProgressBar (dùng Math.Clamp 0..100 tránh lỗi vượt biên), và ô chỉnh Max Capacity.
-    /// </summary>
     private void DgvCapacity_SelectionChanged(object? sender, EventArgs e)
     {
         if (_isBinding) return;
@@ -501,11 +210,6 @@ public partial class UcSprintAndKanban : UserControl
         }
     }
 
-    /// <summary>
-    /// Tính trước tổng giờ dự kiến khi người dùng tick các Task trong CheckedListBox
-    /// và cảnh báo đỏ ngay trên UI nếu vượt quá MaxCapacityHours (BR-05).
-    /// Lưu ý: Đây chỉ là cảnh báo hỗ trợ UX; chốt chặn ACID thật sự nằm ở Transaction tầng BUS!
-    /// </summary>
     private void UpdateAssignPreview()
     {
         decimal selectedHours = 0m;
@@ -534,10 +238,6 @@ public partial class UcSprintAndKanban : UserControl
         }
     }
 
-    /// <summary>
-    /// Xử lý nút "Phân bổ vào Sprint" (Transaction #2 — Capacity Guard BR-05):
-    /// Gọi BUS duyệt từng WorkItem trong Transaction; nếu tổng giờ vượt 100% quỹ giờ thì Rollback nguyên lô.
-    /// </summary>
     private async void BtnAssignToSprint_Click(object? sender, EventArgs e)
     {
         if (_sprintService == null) return;
@@ -567,7 +267,6 @@ public partial class UcSprintAndKanban : UserControl
         }, restoreButtonOnSuccess: false);
     }
 
-    /// <summary>Xử lý nút "Cập nhật quỹ giờ" — điều chỉnh MaxCapacityHours cho Developer trong Sprint hiện tại</summary>
     private async void BtnSaveCap_Click(object? sender, EventArgs e)
     {
         if (_sprintService == null) return;
@@ -582,21 +281,18 @@ public partial class UcSprintAndKanban : UserControl
         });
     }
 
-    /// <summary>Sự kiện SelectionChanged của lưới Kanban: nạp lịch sử Audit Trail tương ứng của Task đang chọn</summary>
     private async void DgvSprintItems_SelectionChanged(object? sender, EventArgs e)
     {
         if (_isBinding) return;
         await LoadSelectedItemHistoryAsync();
     }
 
-    /// <summary>Tải bảng lịch sử chuyển trạng thái và tự động gợi ý bước trạng thái kế tiếp hợp lệ trong ComboBox</summary>
     private async Task LoadSelectedItemHistoryAsync()
     {
         if (_sprintService == null) return;
         if (_dgvSprintItems.CurrentRow?.DataBoundItem is WorkItemDto dto)
         {
             _dgvItemHistory.DataSource = await _sprintService.GetWorkItemHistoriesAsync(dto.WorkItemId);
-            // Gợi ý sẵn bước tiếp theo đúng quy trình Kanban: Todo -> InProgress -> CodeReview -> QAVerify -> Done
             WorkItemStatus suggested = dto.Status switch
             {
                 WorkItemStatus.Todo => WorkItemStatus.InProgress,
@@ -613,7 +309,6 @@ public partial class UcSprintAndKanban : UserControl
         }
     }
 
-    /// <summary>Xử lý nút "Chuyển trạng thái" — kiểm tra luật chuyển bước State Machine BR-07 &amp; ghi Audit Trail</summary>
     private async void BtnTransition_Click(object? sender, EventArgs e)
     {
         if (_sprintService == null) return;
@@ -633,7 +328,6 @@ public partial class UcSprintAndKanban : UserControl
         });
     }
 
-    /// <summary>Xử lý nút "Kích hoạt" — chuyển Sprint Planned sang Active (BR-06: mỗi dự án chỉ có 1 Sprint Active)</summary>
     private async void BtnActivateSprint_Click(object? sender, EventArgs e)
     {
         if (_sprintService == null) return;
@@ -647,11 +341,6 @@ public partial class UcSprintAndKanban : UserControl
         }, restoreButtonOnSuccess: false);
     }
 
-    /// <summary>
-    /// Xử lý nút "Đóng Sprint &amp; Rollover" (Transaction #3):
-    /// Đóng Sprint hiện tại, đồng thời tự động đẩy toàn bộ Task chưa Done sang Sprint đích hoặc trả về Product Backlog
-    /// và cập nhật lại bảng SprintAllocations + ghi Audit Trail trong cùng 1 giao dịch ACID.
-    /// </summary>
     private async void BtnCloseRollover_Click(object? sender, EventArgs e)
     {
         if (_sprintService == null) return;
@@ -676,11 +365,6 @@ public partial class UcSprintAndKanban : UserControl
         }, restoreButtonOnSuccess: false);
     }
 
-    /// <summary>
-    /// Xử lý nút "+ Tạo Sprint mới":
-    /// Mở hộp thoại Modal (ShowDialog) thu thập thông tin Sprint; thiết lập AcceptButton (phím Enter) &amp; CancelButton (phím Esc),
-    /// sau đó gọi BUS tạo Sprint kèm sinh tự động bảng SprintAllocations cho toàn bộ Developer Active.
-    /// </summary>
     private async void BtnNewSprint_Click(object? sender, EventArgs e)
     {
         if (_sprintService == null) return;
@@ -728,8 +412,8 @@ public partial class UcSprintAndKanban : UserControl
 
         grid.Controls.Add(btnPanel, 1, 5);
         dlg.Controls.Add(grid);
-        dlg.AcceptButton = btnOk;     // Bấm Enter tự xác nhận tạo Sprint
-        dlg.CancelButton = btnCancel; // Bấm Esc tự đóng hộp thoại
+        dlg.AcceptButton = btnOk;
+        dlg.CancelButton = btnCancel;
 
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
@@ -752,10 +436,6 @@ public partial class UcSprintAndKanban : UserControl
         });
     }
 
-    /// <summary>
-    /// Hàm bọc bảo vệ tác vụ bất đồng bộ: khóa nút tránh bấm đúp, hiển thị lỗi nghiệp vụ từ BUS,
-    /// và bảo toàn trạng thái Enabled mới nhất khi tác vụ reload tự điều khiển nút.
-    /// </summary>
     private async Task RunGuardedAsync(Button? button, Func<Task> action, bool restoreButtonOnSuccess = true)
     {
         if (button != null) button.Enabled = false;

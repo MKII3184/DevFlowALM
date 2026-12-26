@@ -21,6 +21,57 @@ public static class UiTheme
     public static readonly Color DangerRed = Color.FromArgb(220, 38, 38);
     public static readonly Color MutedSlate = Color.FromArgb(100, 116, 139);
 
+    /// <summary>Bật DoubleBuffered cho DataGridView đã tạo sẵn trong *.Designer.cs để chống nhấp nháy khi cuộn</summary>
+    public static void EnableGridDoubleBuffer(DataGridView dgv)
+    {
+        typeof(DataGridView)
+            .GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?.SetValue(dgv, true);
+    }
+
+    /// <summary>
+    /// Gắn tự động căn tỷ lệ SplitterDistance an toàn khi cửa sổ thay đổi kích thước lúc chạy thật
+    /// cho các SplitContainer đã được tạo sẵn trong *.Designer.cs.
+    /// </summary>
+    public static void AttachSafeSplitRatio(
+        SplitContainer split,
+        double panel1Ratio,
+        int panel1Min = 120,
+        int panel2Min = 120)
+    {
+        bool ratioApplied = false;
+
+        void ApplySafeBounds()
+        {
+            int total = split.Orientation == Orientation.Vertical ? split.Width : split.Height;
+            if (total <= 0) return;
+
+            int minTotal = panel1Min + panel2Min + split.SplitterWidth;
+            if (total <= minTotal) return;
+
+            try
+            {
+                if (!ratioApplied && total >= 400)
+                {
+                    int target = (int)Math.Round(total * panel1Ratio);
+                    int clamped = Math.Clamp(target, panel1Min, total - panel2Min - split.SplitterWidth);
+                    split.Panel1MinSize = Math.Min(panel1Min, clamped);
+                    split.Panel2MinSize = Math.Min(panel2Min, total - clamped - split.SplitterWidth);
+                    split.SplitterDistance = clamped;
+                    ratioApplied = true;
+                }
+            }
+            catch
+            {
+                // Bỏ qua an toàn khi người dùng thu nhỏ (Minimize) cửa sổ xuống thanh Taskbar
+            }
+        }
+
+        split.HandleCreated += (_, _) => ApplySafeBounds();
+        split.SizeChanged += (_, _) => ApplySafeBounds();
+        split.Layout += (_, _) => ApplySafeBounds();
+    }
+
     /// <summary>
     /// Chuẩn hóa các thuộc tính (Properties) quan trọng của điều khiển DataGridView:
     ///   - DoubleBuffered = true (qua Reflection vì là thuộc tính protected) -> chống nhấp nháy khi cuộn/vẽ lại
