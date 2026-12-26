@@ -54,14 +54,13 @@ partial class UcTaskBoard
         hdrStyle.SelectionForeColor = Color.White;
 
         // grpAssign (Top — compact)
-        grpAssign.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpAssign.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         grpAssign.BackColor = Color.White;
         grpAssign.Controls.Add(btnAssign); grpAssign.Controls.Add(clbBacklog);
         grpAssign.Controls.Add(cboDev); grpAssign.Controls.Add(lblDev);
         grpAssign.Controls.Add(cboSprint); grpAssign.Controls.Add(lblSprint);
         grpAssign.Font = new Font("Segoe UI", 9.2F, FontStyle.Bold, GraphicsUnit.Point);
         grpAssign.Location = new Point(10, 8);
-        grpAssign.MinimumSize = new Size(960, 0);
         grpAssign.Size = new Size(1120, 128);
         grpAssign.Text = "A. Giao việc từ Backlog";
 
@@ -76,13 +75,12 @@ partial class UcTaskBoard
         clbBacklog.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; clbBacklog.CheckOnClick = true; clbBacklog.DisplayMember = "PickLabel"; clbBacklog.Font = new Font("Segoe UI", 8.8F); clbBacklog.Location = new Point(10, 56); clbBacklog.Size = new Size(1096, 62);
 
         // grpTasks (Middle)
-        grpTasks.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpTasks.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         grpTasks.BackColor = Color.White;
         grpTasks.Controls.Add(dgvTasks);
         grpTasks.Controls.Add(btnChangeStatus); grpTasks.Controls.Add(cboStatus); grpTasks.Controls.Add(lblStatus);
         grpTasks.Font = new Font("Segoe UI", 9.2F, FontStyle.Bold, GraphicsUnit.Point);
         grpTasks.Location = new Point(10, 144);
-        grpTasks.MinimumSize = new Size(960, 0);
         grpTasks.Size = new Size(1120, 190);
         grpTasks.Text = "B. Công việc trong Sprint";
 
@@ -107,7 +105,7 @@ partial class UcTaskBoard
         colSt.DataPropertyName = "StatusText"; colSt.HeaderText = "Trạng thái"; colSt.Width = 100;
 
         // grpWorklog (Bottom)
-        grpWorklog.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpWorklog.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         grpWorklog.BackColor = Color.White;
         grpWorklog.Controls.Add(dgvLogs);
         grpWorklog.Controls.Add(btnLogWork); grpWorklog.Controls.Add(lblCostPreview);
@@ -116,7 +114,6 @@ partial class UcTaskBoard
         grpWorklog.Controls.Add(dtpWorkDate); grpWorklog.Controls.Add(lblDate);
         grpWorklog.Font = new Font("Segoe UI", 9.2F, FontStyle.Bold, GraphicsUnit.Point);
         grpWorklog.Location = new Point(10, 342);
-        grpWorklog.MinimumSize = new Size(960, 0);
         grpWorklog.Size = new Size(1120, 176);
         grpWorklog.Text = "C. Chấm công (Worklog)";
 
@@ -148,8 +145,7 @@ partial class UcTaskBoard
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScroll = true;
-        AutoScrollMargin = new Size(10, 10);
-        AutoScrollMinSize = new Size(980, 530);
+        AutoScrollMargin = new Size(12, 12);
         BackColor = Color.FromArgb(248, 250, 252);
         Controls.Add(grpWorklog); Controls.Add(grpTasks); Controls.Add(grpAssign);
         Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);

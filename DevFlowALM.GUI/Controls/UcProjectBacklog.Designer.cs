@@ -78,7 +78,7 @@ partial class UcProjectBacklog
         hdrStyle.SelectionForeColor = Color.White;
 
         // grpProjects
-        grpProjects.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpProjects.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         grpProjects.BackColor = Color.White;
         grpProjects.Controls.Add(btnPrjDelete);
         grpProjects.Controls.Add(btnPrjSave);
@@ -95,7 +95,6 @@ partial class UcProjectBacklog
         grpProjects.Controls.Add(dgvProjects);
         grpProjects.Font = new Font("Segoe UI", 9.2F, FontStyle.Bold, GraphicsUnit.Point);
         grpProjects.Location = new Point(10, 8);
-        grpProjects.MinimumSize = new Size(960, 0);
         grpProjects.Name = "grpProjects";
         grpProjects.Size = new Size(1120, 198);
         grpProjects.TabIndex = 0;
@@ -144,7 +143,7 @@ partial class UcProjectBacklog
         btnPrjDelete.Anchor = AnchorStyles.Top | AnchorStyles.Right; btnPrjDelete.BackColor = Color.FromArgb(220, 38, 38); btnPrjDelete.FlatAppearance.BorderSize = 0; btnPrjDelete.FlatStyle = FlatStyle.Flat; btnPrjDelete.ForeColor = Color.White; btnPrjDelete.Location = new Point(1002, 152); btnPrjDelete.Size = new Size(102, 32); btnPrjDelete.Text = "Xóa"; btnPrjDelete.UseVisualStyleBackColor = false; btnPrjDelete.Click += BtnPrjDelete_Click;
 
         // grpBacklog
-        grpBacklog.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpBacklog.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         grpBacklog.BackColor = Color.White;
         grpBacklog.Controls.Add(btnTaskDelete);
         grpBacklog.Controls.Add(btnTaskSave);
@@ -166,7 +165,6 @@ partial class UcProjectBacklog
         grpBacklog.Controls.Add(lblFilter);
         grpBacklog.Font = new Font("Segoe UI", 9.2F, FontStyle.Bold, GraphicsUnit.Point);
         grpBacklog.Location = new Point(10, 214);
-        grpBacklog.MinimumSize = new Size(960, 0);
         grpBacklog.Name = "grpBacklog";
         grpBacklog.Size = new Size(1120, 304);
         grpBacklog.TabIndex = 1;
@@ -227,8 +225,7 @@ partial class UcProjectBacklog
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScroll = true;
-        AutoScrollMargin = new Size(10, 10);
-        AutoScrollMinSize = new Size(980, 530);
+        AutoScrollMargin = new Size(12, 12);
         BackColor = Color.FromArgb(248, 250, 252);
         Controls.Add(grpBacklog);
         Controls.Add(grpProjects);

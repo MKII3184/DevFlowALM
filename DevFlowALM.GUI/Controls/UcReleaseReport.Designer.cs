@@ -46,7 +46,7 @@ partial class UcReleaseReport
         hdrStyle.SelectionForeColor = Color.White;
 
         // 3 KPI Cards inside TableLayoutPanel (always equal width on resize)
-        tlpKpi.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        tlpKpi.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         tlpKpi.ColumnCount = 3;
         tlpKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33333F));
         tlpKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33333F));
@@ -55,7 +55,6 @@ partial class UcReleaseReport
         tlpKpi.Controls.Add(pnlKpiTask, 1, 0);
         tlpKpi.Controls.Add(pnlKpiProd, 2, 0);
         tlpKpi.Location = new Point(10, 8);
-        tlpKpi.MinimumSize = new Size(960, 0);
         tlpKpi.Name = "tlpKpi";
         tlpKpi.RowCount = 1;
         tlpKpi.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
@@ -80,13 +79,12 @@ partial class UcReleaseReport
         pnlKpiProd.Controls.AddRange(new Control[] { lblKpiProdTitle, lblKpiProdVal, lblKpiProdSub });
 
         // grpPack
-        grpPack.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpPack.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         grpPack.BackColor = Color.White;
         grpPack.Controls.Add(btnPack); grpPack.Controls.Add(txtTitle); grpPack.Controls.Add(lblTitle);
         grpPack.Controls.Add(txtVersion); grpPack.Controls.Add(lblVer); grpPack.Controls.Add(clbDone);
         grpPack.Font = new Font("Segoe UI", 9.2F, FontStyle.Bold, GraphicsUnit.Point);
         grpPack.Location = new Point(10, 98);
-        grpPack.MinimumSize = new Size(960, 0);
         grpPack.Size = new Size(1120, 146);
         grpPack.Text = "A. Đóng gói Release";
 
@@ -98,13 +96,12 @@ partial class UcReleaseReport
         btnPack.Anchor = AnchorStyles.Top | AnchorStyles.Right; btnPack.BackColor = Color.FromArgb(79, 70, 229); btnPack.FlatAppearance.BorderSize = 0; btnPack.FlatStyle = FlatStyle.Flat; btnPack.ForeColor = Color.White; btnPack.Location = new Point(784, 98); btnPack.Size = new Size(320, 32); btnPack.Text = "Đóng gói"; btnPack.UseVisualStyleBackColor = false; btnPack.Click += BtnPack_Click;
 
         // grpReleases
-        grpReleases.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpReleases.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         grpReleases.BackColor = Color.White;
         grpReleases.Controls.Add(dgvReleases);
         grpReleases.Controls.Add(btnRollback); grpReleases.Controls.Add(btnProd); grpReleases.Controls.Add(btnStaging);
         grpReleases.Font = new Font("Segoe UI", 9.2F, FontStyle.Bold, GraphicsUnit.Point);
         grpReleases.Location = new Point(10, 252);
-        grpReleases.MinimumSize = new Size(960, 0);
         grpReleases.Size = new Size(1120, 266);
         grpReleases.Text = "B. Danh sách Phát hành";
 
@@ -131,8 +128,7 @@ partial class UcReleaseReport
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScroll = true;
-        AutoScrollMargin = new Size(10, 10);
-        AutoScrollMinSize = new Size(980, 530);
+        AutoScrollMargin = new Size(12, 12);
         BackColor = Color.FromArgb(248, 250, 252);
         Controls.Add(grpReleases); Controls.Add(grpPack); Controls.Add(tlpKpi);
         Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);

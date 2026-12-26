@@ -60,7 +60,7 @@ partial class UcSprintTeam
         hdrStyle.SelectionForeColor = Color.White;
 
         // grpDevs
-        grpDevs.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpDevs.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         grpDevs.BackColor = Color.White;
         grpDevs.Controls.Add(btnDevToggle); grpDevs.Controls.Add(btnDevSave); grpDevs.Controls.Add(btnDevNew);
         grpDevs.Controls.Add(numCap); grpDevs.Controls.Add(lblCap);
@@ -71,7 +71,6 @@ partial class UcSprintTeam
         grpDevs.Controls.Add(dgvDevs);
         grpDevs.Font = new Font("Segoe UI", 9.2F, FontStyle.Bold, GraphicsUnit.Point);
         grpDevs.Location = new Point(10, 8);
-        grpDevs.MinimumSize = new Size(960, 0);
         grpDevs.Name = "grpDevs";
         grpDevs.Size = new Size(1120, 256);
         grpDevs.Text = "A. Nhân sự Developer";
@@ -111,7 +110,7 @@ partial class UcSprintTeam
         btnDevToggle.Anchor = AnchorStyles.Top | AnchorStyles.Right; btnDevToggle.BackColor = Color.FromArgb(217, 119, 6); btnDevToggle.FlatAppearance.BorderSize = 0; btnDevToggle.FlatStyle = FlatStyle.Flat; btnDevToggle.ForeColor = Color.White; btnDevToggle.Location = new Point(1012, 204); btnDevToggle.Size = new Size(92, 32); btnDevToggle.Text = "Bật/Tắt"; btnDevToggle.UseVisualStyleBackColor = false; btnDevToggle.Click += BtnDevToggle_Click;
 
         // grpSprints
-        grpSprints.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpSprints.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         grpSprints.BackColor = Color.White;
         grpSprints.Controls.Add(btnSprintClose); grpSprints.Controls.Add(btnSprintActivate); grpSprints.Controls.Add(btnSprintAdd);
         grpSprints.Controls.Add(dtpEnd); grpSprints.Controls.Add(lblEnd);
@@ -121,7 +120,6 @@ partial class UcSprintTeam
         grpSprints.Controls.Add(dgvSprints);
         grpSprints.Font = new Font("Segoe UI", 9.2F, FontStyle.Bold, GraphicsUnit.Point);
         grpSprints.Location = new Point(10, 272);
-        grpSprints.MinimumSize = new Size(960, 0);
         grpSprints.Name = "grpSprints";
         grpSprints.Size = new Size(1120, 246);
         grpSprints.Text = "B. Chu kỳ Sprint";
@@ -160,8 +158,7 @@ partial class UcSprintTeam
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScroll = true;
-        AutoScrollMargin = new Size(10, 10);
-        AutoScrollMinSize = new Size(980, 530);
+        AutoScrollMargin = new Size(12, 12);
         BackColor = Color.FromArgb(248, 250, 252);
         Controls.Add(grpSprints);
         Controls.Add(grpDevs);

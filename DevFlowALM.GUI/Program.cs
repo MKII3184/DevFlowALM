@@ -65,13 +65,6 @@ internal static class Program
                         mainForm.DrawToBitmap(bmp, new Rectangle(0, 0, mainForm.Width, mainForm.Height));
                         bmp.Save(Path.Combine(outDir, shots[i]), ImageFormat.Png);
                     }
-                    // Verify scrollbars appear cleanly when window is shrunk
-                    mainForm.Size = new Size(840, 480);
-                    await mainForm.SelectTabForVerifyAsync(2);
-                    await Task.Delay(300);
-                    using var smallBmp = new Bitmap(mainForm.Width, mainForm.Height);
-                    mainForm.DrawToBitmap(smallBmp, new Rectangle(0, 0, mainForm.Width, mainForm.Height));
-                    smallBmp.Save(Path.Combine(outDir, "05_tv3_shrunk_scroll.png"), ImageFormat.Png);
                 }
                 finally { mainForm.Close(); }
             };
