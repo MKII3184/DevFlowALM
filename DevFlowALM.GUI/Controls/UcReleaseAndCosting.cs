@@ -33,7 +33,6 @@ public partial class UcReleaseAndCosting : UserControl
     {
         InitializeComponent();
         ConfigureRuntimeControls();
-        WireEvents();
     }
 
     /// <summary>Constructor chính dùng tại Runtime nhận DI Container tiêm IReleaseCostingService &amp; IProjectBacklogService</summary>
@@ -46,7 +45,6 @@ public partial class UcReleaseAndCosting : UserControl
         _releaseService = releaseService;
         _projectService = projectService;
         ConfigureRuntimeControls();
-        WireEvents();
     }
 
     public void SelectSubTab(int index)
@@ -69,14 +67,14 @@ public partial class UcReleaseAndCosting : UserControl
         UiTheme.AttachSafeSplitRatio(splitWorklog, 0.36, 380, 460);
     }
 
-    private void WireEvents()
+    private void CboWorklogDev_SelectedIndexChanged(object? sender, EventArgs e)
     {
-        btnCreateRelease.Click += BtnCreateRelease_Click;
-        _dgvReleases.SelectionChanged += DgvReleases_SelectionChanged;
+        UpdateCostPreview();
+    }
 
-        _cboWorklogDev.SelectedIndexChanged += (_, _) => UpdateCostPreview();
-        _numWorkHours.ValueChanged += (_, _) => UpdateCostPreview();
-        btnLogWork.Click += BtnLogWork_Click;
+    private void NumWorkHours_ValueChanged(object? sender, EventArgs e)
+    {
+        UpdateCostPreview();
     }
 
     public async Task LoadProjectContextAsync(int projectId, string operatorName)

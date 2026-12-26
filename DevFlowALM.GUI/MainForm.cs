@@ -30,7 +30,6 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
-        WireEvents();
     }
 
     /// <summary>
@@ -57,7 +56,6 @@ public partial class MainForm : Form
         _ucSprintKanban = ReplaceTabControl(tabSprintKanban, _ucSprintKanban, ucSprintKanban);
         _ucReleaseCosting = ReplaceTabControl(tabReleaseCosting, _ucReleaseCosting, ucReleaseCosting);
 
-        WireEvents();
         WireCallbacks();
     }
 
@@ -70,27 +68,24 @@ public partial class MainForm : Form
         return diInstance;
     }
 
-    private void WireEvents()
+    private async void CboActiveProject_SelectedIndexChanged(object? sender, EventArgs e)
     {
-        _cboActiveProject.SelectedIndexChanged += async (_, _) =>
-        {
-            if (!_isBinding) await RefreshActiveProjectContextAsync();
-        };
+        if (!_isBinding) await RefreshActiveProjectContextAsync();
+    }
 
-        _cboOperator.SelectedIndexChanged += async (_, _) =>
-        {
-            if (!_isBinding) await RefreshActiveProjectContextAsync();
-        };
+    private async void CboOperator_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (!_isBinding) await RefreshActiveProjectContextAsync();
+    }
 
-        btnRefresh.Click += async (_, _) => await RefreshActiveProjectContextAsync();
+    private async void BtnRefresh_Click(object? sender, EventArgs e)
+    {
+        await RefreshActiveProjectContextAsync();
+    }
 
-        _tabMain.SelectedIndexChanged += async (_, _) =>
-        {
-            if (!_isBinding) await RefreshCurrentTabOnlyAsync();
-        };
-
-        Load += MainForm_Load;
-        FormClosing += MainForm_FormClosing;
+    private async void TabMain_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (!_isBinding) await RefreshCurrentTabOnlyAsync();
     }
 
     /// <summary>

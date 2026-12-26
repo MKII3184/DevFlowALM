@@ -1,4 +1,4 @@
-﻿using System.Configuration;
+using System.Configuration;
 using DevFlowALM.BUS.DependencyInjection;
 using DevFlowALM.BUS.Interfaces;
 using DevFlowALM.Entities;

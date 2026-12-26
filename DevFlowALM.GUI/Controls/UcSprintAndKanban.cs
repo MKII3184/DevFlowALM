@@ -32,7 +32,6 @@ public partial class UcSprintAndKanban : UserControl
     {
         InitializeComponent();
         ConfigureRuntimeControls();
-        WireEvents();
     }
 
     /// <summary>Constructor chính nhận DI Container tiêm ISprintExecutionService &amp; IProjectBacklogService</summary>
@@ -45,7 +44,6 @@ public partial class UcSprintAndKanban : UserControl
         _sprintService = sprintService;
         _projectService = projectService;
         ConfigureRuntimeControls();
-        WireEvents();
     }
 
     private void ConfigureRuntimeControls()
@@ -69,23 +67,15 @@ public partial class UcSprintAndKanban : UserControl
         UiTheme.AttachSafeSplitRatio(bottomSplit, 0.58, 450, 320);
     }
 
-    private void WireEvents()
+    private async void CboSprint_SelectedIndexChanged(object? sender, EventArgs e)
     {
-        _cboSprint.SelectedIndexChanged += async (_, _) => { if (!_isBinding) await LoadSelectedSprintDetailsAsync(); };
-        btnNewSprint.Click += BtnNewSprint_Click;
-        _btnActivateSprint.Click += BtnActivateSprint_Click;
-        _btnCloseRollover.Click += BtnCloseRollover_Click;
+        if (!_isBinding) await LoadSelectedSprintDetailsAsync();
+    }
 
-        _dgvCapacity.CellFormatting += DgvCapacity_CellFormatting;
-        _dgvCapacity.SelectionChanged += DgvCapacity_SelectionChanged;
-        btnSaveCap.Click += BtnSaveCap_Click;
-
+    private void ClbBacklogItems_ItemCheck(object? sender, ItemCheckEventArgs e)
+    {
         // ItemCheck xảy ra TRƯỚC khi CheckedItems cập nhật nên dùng BeginInvoke để cộng giờ chính xác
-        _clbBacklogItems.ItemCheck += (_, _) => BeginInvoke(new Action(UpdateAssignPreview));
-        _btnAssignToSprint.Click += BtnAssignToSprint_Click;
-
-        btnTransition.Click += BtnTransition_Click;
-        _dgvSprintItems.SelectionChanged += DgvSprintItems_SelectionChanged;
+        BeginInvoke(new Action(UpdateAssignPreview));
     }
 
     public async Task LoadProjectContextAsync(int projectId, string operatorName)

@@ -147,6 +147,7 @@ partial class UcSprintAndKanban
         _cboSprint.Size = new Size(250, 23);
         _cboSprint.TabIndex = 1;
         _cboSprint.ValueMember = "SprintId";
+        _cboSprint.SelectedIndexChanged += CboSprint_SelectedIndexChanged;
 
         btnNewSprint.BackColor = Color.FromArgb(37, 99, 235);
         btnNewSprint.Cursor = Cursors.Hand;
@@ -161,6 +162,7 @@ partial class UcSprintAndKanban
         btnNewSprint.TabIndex = 2;
         btnNewSprint.Text = "+ Tạo Sprint mới";
         btnNewSprint.UseVisualStyleBackColor = false;
+        btnNewSprint.Click += BtnNewSprint_Click;
 
         _btnActivateSprint.BackColor = Color.FromArgb(5, 150, 105);
         _btnActivateSprint.Cursor = Cursors.Hand;
@@ -175,6 +177,7 @@ partial class UcSprintAndKanban
         _btnActivateSprint.TabIndex = 3;
         _btnActivateSprint.Text = "Kích hoạt";
         _btnActivateSprint.UseVisualStyleBackColor = false;
+        _btnActivateSprint.Click += BtnActivateSprint_Click;
 
         lblRolloverTarget.AutoSize = true;
         lblRolloverTarget.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point);
@@ -208,6 +211,7 @@ partial class UcSprintAndKanban
         _btnCloseRollover.TabIndex = 6;
         _btnCloseRollover.Text = "Đóng Sprint && Rollover";
         _btnCloseRollover.UseVisualStyleBackColor = false;
+        _btnCloseRollover.Click += BtnCloseRollover_Click;
 
         // mainSplit
         mainSplit.BackColor = Color.FromArgb(226, 232, 240);
@@ -296,6 +300,8 @@ partial class UcSprintAndKanban
         _dgvCapacity.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         _dgvCapacity.Size = new Size(658, 197);
         _dgvCapacity.TabIndex = 0;
+        _dgvCapacity.CellFormatting += DgvCapacity_CellFormatting;
+        _dgvCapacity.SelectionChanged += DgvCapacity_SelectionChanged;
 
         colEmp.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
         colEmp.DataPropertyName = "EmployeeCode";
@@ -426,6 +432,7 @@ partial class UcSprintAndKanban
         btnSaveCap.TabIndex = 2;
         btnSaveCap.Text = "Cập nhật quỹ giờ";
         btnSaveCap.UseVisualStyleBackColor = false;
+        btnSaveCap.Click += BtnSaveCap_Click;
 
         // grpAssign
         grpAssign.BackColor = Color.White;
@@ -451,6 +458,7 @@ partial class UcSprintAndKanban
         _clbBacklogItems.Name = "_clbBacklogItems";
         _clbBacklogItems.Size = new Size(572, 197);
         _clbBacklogItems.TabIndex = 0;
+        _clbBacklogItems.ItemCheck += ClbBacklogItems_ItemCheck;
 
         pnlAssignFoot.ColumnCount = 1;
         pnlAssignFoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -490,6 +498,7 @@ partial class UcSprintAndKanban
         _btnAssignToSprint.TabIndex = 1;
         _btnAssignToSprint.Text = "Phân bổ vào Sprint (Kiểm tra Capacity Guard)";
         _btnAssignToSprint.UseVisualStyleBackColor = false;
+        _btnAssignToSprint.Click += BtnAssignToSprint_Click;
 
         // bottomSplit
         bottomSplit.BackColor = Color.FromArgb(226, 232, 240);
@@ -570,6 +579,7 @@ partial class UcSprintAndKanban
         btnTransition.TabIndex = 3;
         btnTransition.Text = "Chuyển trạng thái";
         btnTransition.UseVisualStyleBackColor = false;
+        btnTransition.Click += BtnTransition_Click;
 
         // _dgvSprintItems
         _dgvSprintItems.AllowUserToAddRows = false;
@@ -610,6 +620,7 @@ partial class UcSprintAndKanban
         _dgvSprintItems.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         _dgvSprintItems.Size = new Size(721, 239);
         _dgvSprintItems.TabIndex = 0;
+        _dgvSprintItems.SelectionChanged += DgvSprintItems_SelectionChanged;
 
         colKey.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
         colKey.DataPropertyName = "ItemKey";

@@ -299,6 +299,7 @@ partial class UcReleaseAndCosting
         btnCreateRelease.TabIndex = 6;
         btnCreateRelease.Text = "Đóng gói Release Package && Tự sinh Release Notes";
         btnCreateRelease.UseVisualStyleBackColor = false;
+        btnCreateRelease.Click += BtnCreateRelease_Click;
 
         // grpReleases
         grpReleases.BackColor = Color.White;
@@ -353,6 +354,7 @@ partial class UcReleaseAndCosting
         _dgvReleases.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         _dgvReleases.Size = new Size(698, 171);
         _dgvReleases.TabIndex = 0;
+        _dgvReleases.SelectionChanged += DgvReleases_SelectionChanged;
 
         colVer.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
         colVer.DataPropertyName = "VersionTag";
@@ -663,6 +665,7 @@ partial class UcReleaseAndCosting
         _cboWorklogDev.Size = new Size(286, 23);
         _cboWorklogDev.TabIndex = 3;
         _cboWorklogDev.ValueMember = "DeveloperId";
+        _cboWorklogDev.SelectedIndexChanged += CboWorklogDev_SelectedIndexChanged;
 
         lblWorkDate.Anchor = AnchorStyles.Left;
         lblWorkDate.AutoSize = true;
@@ -704,6 +707,7 @@ partial class UcReleaseAndCosting
         _numWorkHours.Size = new Size(286, 24);
         _numWorkHours.TabIndex = 7;
         _numWorkHours.Value = new decimal(new int[] { 4, 0, 0, 0 });
+        _numWorkHours.ValueChanged += NumWorkHours_ValueChanged;
 
         lblWorkNote.Anchor = AnchorStyles.Left;
         lblWorkNote.AutoSize = true;
@@ -760,6 +764,7 @@ partial class UcReleaseAndCosting
         btnLogWork.TabIndex = 12;
         btnLogWork.Text = "Lưu Worklog && Trừ Ngân sách (Transaction)";
         btnLogWork.UseVisualStyleBackColor = false;
+        btnLogWork.Click += BtnLogWork_Click;
 
         // grpWorklogGrid
         grpWorklogGrid.BackColor = Color.White;

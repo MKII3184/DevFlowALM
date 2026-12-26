@@ -164,6 +164,7 @@ partial class MainForm
         _cboActiveProject.Size = new Size(266, 24);
         _cboActiveProject.TabIndex = 1;
         _cboActiveProject.ValueMember = "ProjectId";
+        _cboActiveProject.SelectedIndexChanged += CboActiveProject_SelectedIndexChanged;
 
         // tlpOperatorBox
         tlpOperatorBox.ColumnCount = 1;
@@ -197,6 +198,7 @@ partial class MainForm
         _cboOperator.Name = "_cboOperator";
         _cboOperator.Size = new Size(187, 23);
         _cboOperator.TabIndex = 1;
+        _cboOperator.SelectedIndexChanged += CboOperator_SelectedIndexChanged;
 
         // tlpBudgetBox
         tlpBudgetBox.ColumnCount = 1;
@@ -257,6 +259,7 @@ partial class MainForm
         btnRefresh.TabIndex = 5;
         btnRefresh.Text = "Làm mới";
         btnRefresh.UseVisualStyleBackColor = false;
+        btnRefresh.Click += BtnRefresh_Click;
 
         // _tabMain
         _tabMain.Controls.Add(tabDashboard);
@@ -271,6 +274,7 @@ partial class MainForm
         _tabMain.SelectedIndex = 0;
         _tabMain.Size = new Size(1340, 724);
         _tabMain.TabIndex = 0;
+        _tabMain.SelectedIndexChanged += TabMain_SelectedIndexChanged;
 
         // tabDashboard
         tabDashboard.Controls.Add(_ucDashboard);
@@ -349,6 +353,8 @@ partial class MainForm
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "DevFlow ALM — Quản lý Dự án Phần mềm Agile/Scrum, Dev Capacity & Release Deployment";
+        FormClosing += MainForm_FormClosing;
+        Load += MainForm_Load;
 
         pnlHeader.ResumeLayout(false);
         tlpHeader.ResumeLayout(false);

@@ -40,7 +40,6 @@ public partial class UcProjectAndBacklog : UserControl
     {
         InitializeComponent();
         ConfigureRuntimeControls();
-        WireEvents();
     }
 
     /// <summary>Constructor chính dùng tại Runtime nhận IProjectBacklogService từ DI Container</summary>
@@ -50,7 +49,6 @@ public partial class UcProjectAndBacklog : UserControl
         InitializeComponent();
         _service = service;
         ConfigureRuntimeControls();
-        WireEvents();
     }
 
     public void SelectSubTab(int index)
@@ -93,61 +91,62 @@ public partial class UcProjectAndBacklog : UserControl
         }
     }
 
-    private void WireEvents()
+    private async void CboFilterType_SelectedIndexChanged(object? sender, EventArgs e)
     {
-        _cboFilterType.SelectedIndexChanged += async (_, _) => { if (!_isBinding) await LoadBacklogAsync(); };
-        _cboFilterStatus.SelectedIndexChanged += async (_, _) => { if (!_isBinding) await LoadBacklogAsync(); };
-        _chkBacklogOnly.CheckedChanged += async (_, _) => { if (!_isBinding) await LoadBacklogAsync(); };
-        _txtSearchKeyword.KeyDown += async (_, e) =>
+        if (!_isBinding) await LoadBacklogAsync();
+    }
+
+    private async void CboFilterStatus_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (!_isBinding) await LoadBacklogAsync();
+    }
+
+    private async void ChkBacklogOnly_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (!_isBinding) await LoadBacklogAsync();
+    }
+
+    private async void TxtSearchKeyword_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.Enter)
         {
-            if (e.KeyCode == Keys.Enter)
-            {
-                e.SuppressKeyPress = true;
-                await LoadBacklogAsync();
-            }
-        };
-        btnSearch.Click += async (_, _) => await LoadBacklogAsync();
-        btnResetFilter.Click += async (_, _) =>
-        {
-            _isBinding = true;
-            _cboFilterType.SelectedIndex = 0;
-            _cboFilterStatus.SelectedIndex = 0;
-            _chkBacklogOnly.Checked = false;
-            _txtSearchKeyword.Clear();
-            _isBinding = false;
+            e.SuppressKeyPress = true;
             await LoadBacklogAsync();
-        };
+        }
+    }
 
-        _dgvBacklog.SelectionChanged += DgvBacklog_SelectionChanged;
-        _dgvBacklog.CellFormatting += DgvBacklog_CellFormatting;
+    private async void BtnSearch_Click(object? sender, EventArgs e)
+    {
+        await LoadBacklogAsync();
+    }
 
-        btnNewItem.Click += (_, _) =>
-        {
-            _dgvBacklog.ClearSelection();
-            ResetWorkItemEditor();
-        };
-        _btnAddItem.Click += BtnAddItem_Click;
-        _btnUpdateItem.Click += BtnUpdateItem_Click;
-        _btnDeleteItem.Click += BtnDeleteItem_Click;
+    private async void BtnResetFilter_Click(object? sender, EventArgs e)
+    {
+        _isBinding = true;
+        _cboFilterType.SelectedIndex = 0;
+        _cboFilterStatus.SelectedIndex = 0;
+        _chkBacklogOnly.Checked = false;
+        _txtSearchKeyword.Clear();
+        _isBinding = false;
+        await LoadBacklogAsync();
+    }
 
-        _dgvProjects.SelectionChanged += DgvProjects_SelectionChanged;
-        btnPrjNew.Click += (_, _) =>
-        {
-            _dgvProjects.ClearSelection();
-            ResetProjectEditor();
-        };
-        _btnCreatePrj.Click += BtnCreatePrj_Click;
-        _btnUpdatePrj.Click += BtnUpdatePrj_Click;
+    private void BtnNewItem_Click(object? sender, EventArgs e)
+    {
+        _dgvBacklog.ClearSelection();
+        ResetWorkItemEditor();
+    }
 
-        _dgvDevelopers.SelectionChanged += DgvDevelopers_SelectionChanged;
-        btnDevNew.Click += (_, _) =>
-        {
-            _dgvDevelopers.ClearSelection();
-            ResetDevEditor();
-        };
-        btnDevAdd.Click += BtnDevAdd_Click;
-        btnDevSave.Click += BtnDevSave_Click;
-        btnDevToggle.Click += BtnDevToggle_Click;
+    private void BtnPrjNew_Click(object? sender, EventArgs e)
+    {
+        _dgvProjects.ClearSelection();
+        ResetProjectEditor();
+    }
+
+    private void BtnDevNew_Click(object? sender, EventArgs e)
+    {
+        _dgvDevelopers.ClearSelection();
+        ResetDevEditor();
     }
 
     public async Task LoadProjectContextAsync(int projectId, string operatorName)

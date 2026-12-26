@@ -229,6 +229,7 @@ partial class UcProjectAndBacklog
         _cboFilterType.Name = "_cboFilterType";
         _cboFilterType.Size = new Size(112, 23);
         _cboFilterType.TabIndex = 1;
+        _cboFilterType.SelectedIndexChanged += CboFilterType_SelectedIndexChanged;
 
         lblFilterStatus.AutoSize = true;
         lblFilterStatus.Font = new Font("Segoe UI", 9F, FontStyle.Bold, GraphicsUnit.Point);
@@ -246,6 +247,7 @@ partial class UcProjectAndBacklog
         _cboFilterStatus.Name = "_cboFilterStatus";
         _cboFilterStatus.Size = new Size(122, 23);
         _cboFilterStatus.TabIndex = 3;
+        _cboFilterStatus.SelectedIndexChanged += CboFilterStatus_SelectedIndexChanged;
 
         _chkBacklogOnly.AutoSize = true;
         _chkBacklogOnly.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
@@ -256,6 +258,7 @@ partial class UcProjectAndBacklog
         _chkBacklogOnly.TabIndex = 4;
         _chkBacklogOnly.Text = "Chỉ hiện Backlog chưa vào Sprint";
         _chkBacklogOnly.UseVisualStyleBackColor = true;
+        _chkBacklogOnly.CheckedChanged += ChkBacklogOnly_CheckedChanged;
 
         _txtSearchKeyword.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
         _txtSearchKeyword.Location = new Point(616, 11);
@@ -264,6 +267,7 @@ partial class UcProjectAndBacklog
         _txtSearchKeyword.PlaceholderText = "Tìm mã (CLD-...) hoặc tiêu đề...";
         _txtSearchKeyword.Size = new Size(200, 23);
         _txtSearchKeyword.TabIndex = 5;
+        _txtSearchKeyword.KeyDown += TxtSearchKeyword_KeyDown;
 
         btnSearch.BackColor = Color.FromArgb(37, 99, 235);
         btnSearch.Cursor = Cursors.Hand;
@@ -278,6 +282,7 @@ partial class UcProjectAndBacklog
         btnSearch.TabIndex = 6;
         btnSearch.Text = "Lọc (LINQ)";
         btnSearch.UseVisualStyleBackColor = false;
+        btnSearch.Click += BtnSearch_Click;
 
         btnResetFilter.BackColor = Color.FromArgb(100, 116, 139);
         btnResetFilter.Cursor = Cursors.Hand;
@@ -292,6 +297,7 @@ partial class UcProjectAndBacklog
         btnResetFilter.TabIndex = 7;
         btnResetFilter.Text = "Xóa lọc";
         btnResetFilter.UseVisualStyleBackColor = false;
+        btnResetFilter.Click += BtnResetFilter_Click;
 
         // splitBacklog
         splitBacklog.BackColor = Color.FromArgb(226, 232, 240);
@@ -349,6 +355,8 @@ partial class UcProjectAndBacklog
         _dgvBacklog.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         _dgvBacklog.Size = new Size(818, 570);
         _dgvBacklog.TabIndex = 0;
+        _dgvBacklog.CellFormatting += DgvBacklog_CellFormatting;
+        _dgvBacklog.SelectionChanged += DgvBacklog_SelectionChanged;
 
         colKey.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
         colKey.DataPropertyName = "ItemKey";
@@ -636,6 +644,7 @@ partial class UcProjectAndBacklog
         btnNewItem.TabIndex = 0;
         btnNewItem.Text = "Nhập mới";
         btnNewItem.UseVisualStyleBackColor = false;
+        btnNewItem.Click += BtnNewItem_Click;
 
         _btnAddItem.BackColor = Color.FromArgb(5, 150, 105);
         _btnAddItem.Cursor = Cursors.Hand;
@@ -651,6 +660,7 @@ partial class UcProjectAndBacklog
         _btnAddItem.TabIndex = 1;
         _btnAddItem.Text = "Thêm mới";
         _btnAddItem.UseVisualStyleBackColor = false;
+        _btnAddItem.Click += BtnAddItem_Click;
 
         _btnUpdateItem.BackColor = Color.FromArgb(37, 99, 235);
         _btnUpdateItem.Cursor = Cursors.Hand;
@@ -666,6 +676,7 @@ partial class UcProjectAndBacklog
         _btnUpdateItem.TabIndex = 2;
         _btnUpdateItem.Text = "Lưu sửa";
         _btnUpdateItem.UseVisualStyleBackColor = false;
+        _btnUpdateItem.Click += BtnUpdateItem_Click;
 
         _btnDeleteItem.BackColor = Color.FromArgb(220, 38, 38);
         _btnDeleteItem.Cursor = Cursors.Hand;
@@ -681,6 +692,7 @@ partial class UcProjectAndBacklog
         _btnDeleteItem.TabIndex = 3;
         _btnDeleteItem.Text = "Xóa (BR-04)";
         _btnDeleteItem.UseVisualStyleBackColor = false;
+        _btnDeleteItem.Click += BtnDeleteItem_Click;
 
         // tabPrjDev
         tabPrjDev.BackColor = Color.FromArgb(248, 250, 252);
@@ -773,6 +785,7 @@ partial class UcProjectAndBacklog
         _dgvProjects.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         _dgvProjects.Size = new Size(595, 355);
         _dgvProjects.TabIndex = 0;
+        _dgvProjects.SelectionChanged += DgvProjects_SelectionChanged;
 
         colPrjCode.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
         colPrjCode.DataPropertyName = "ProjectCode";
@@ -1035,6 +1048,7 @@ partial class UcProjectAndBacklog
         btnPrjNew.TabIndex = 0;
         btnPrjNew.Text = "Nhập mới";
         btnPrjNew.UseVisualStyleBackColor = false;
+        btnPrjNew.Click += BtnPrjNew_Click;
 
         _btnCreatePrj.BackColor = Color.FromArgb(5, 150, 105);
         _btnCreatePrj.Cursor = Cursors.Hand;
@@ -1050,6 +1064,7 @@ partial class UcProjectAndBacklog
         _btnCreatePrj.TabIndex = 1;
         _btnCreatePrj.Text = "Khởi tạo Bootstrap (Tx #1)";
         _btnCreatePrj.UseVisualStyleBackColor = false;
+        _btnCreatePrj.Click += BtnCreatePrj_Click;
 
         _btnUpdatePrj.BackColor = Color.FromArgb(37, 99, 235);
         _btnUpdatePrj.Cursor = Cursors.Hand;
@@ -1066,6 +1081,7 @@ partial class UcProjectAndBacklog
         _btnUpdatePrj.TabIndex = 2;
         _btnUpdatePrj.Text = "Lưu sửa Dự án";
         _btnUpdatePrj.UseVisualStyleBackColor = false;
+        _btnUpdatePrj.Click += BtnUpdatePrj_Click;
 
         // grpDev
         grpDev.BackColor = Color.White;
@@ -1132,6 +1148,7 @@ partial class UcProjectAndBacklog
         _dgvDevelopers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         _dgvDevelopers.Size = new Size(595, 383);
         _dgvDevelopers.TabIndex = 0;
+        _dgvDevelopers.SelectionChanged += DgvDevelopers_SelectionChanged;
 
         colEmp.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
         colEmp.DataPropertyName = "EmployeeCode";
@@ -1379,6 +1396,7 @@ partial class UcProjectAndBacklog
         btnDevNew.TabIndex = 0;
         btnDevNew.Text = "Mới";
         btnDevNew.UseVisualStyleBackColor = false;
+        btnDevNew.Click += BtnDevNew_Click;
 
         btnDevAdd.BackColor = Color.FromArgb(5, 150, 105);
         btnDevAdd.Cursor = Cursors.Hand;
@@ -1394,6 +1412,7 @@ partial class UcProjectAndBacklog
         btnDevAdd.TabIndex = 1;
         btnDevAdd.Text = "Thêm Dev";
         btnDevAdd.UseVisualStyleBackColor = false;
+        btnDevAdd.Click += BtnDevAdd_Click;
 
         btnDevSave.BackColor = Color.FromArgb(37, 99, 235);
         btnDevSave.Cursor = Cursors.Hand;
@@ -1409,6 +1428,7 @@ partial class UcProjectAndBacklog
         btnDevSave.TabIndex = 2;
         btnDevSave.Text = "Cập nhật";
         btnDevSave.UseVisualStyleBackColor = false;
+        btnDevSave.Click += BtnDevSave_Click;
 
         btnDevToggle.BackColor = Color.FromArgb(217, 119, 6);
         btnDevToggle.Cursor = Cursors.Hand;
@@ -1424,6 +1444,7 @@ partial class UcProjectAndBacklog
         btnDevToggle.TabIndex = 3;
         btnDevToggle.Text = "Bật / Tắt Active";
         btnDevToggle.UseVisualStyleBackColor = false;
+        btnDevToggle.Click += BtnDevToggle_Click;
 
         // UcProjectAndBacklog
         AutoScaleDimensions = new SizeF(96F, 96F);
